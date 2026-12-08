@@ -180,15 +180,19 @@
         @media (orientation: landscape) {
             .max-w-lg { max-width: none !important; }
             .mx-auto { margin-left: 0; margin-right: 0; }
-            .disco-grid { width: 100vw; } /* 画面幅いっぱい */
+            .disco-grid { width: 100%; } /* 画面幅いっぱい（横スクロール防止のため100%に変更） */
             
-            /* ★NEW: ヘッダー・フッター・ヒントを非表示にして領域最大化 */
-            #input-area { display: none !important; }
-            nav { display: none !important; }
+            /* ★修正: display: none はiOSでタップ領域ズレを起こすため、画面外へ飛ばして隠す */
+            #input-area, nav, #view-map .text-center { 
+                position: absolute !important; 
+                top: -9999px !important; 
+                opacity: 0 !important; 
+                pointer-events: none !important; 
+                height: 0 !important;
+                overflow: hidden !important;
+            }
             body { padding-bottom: env(safe-area-inset-bottom) !important; }
-            #view-map .text-center { display: none !important; } /* 「横向きにしてね」のヒントも消す */
         }
-
         .disco-grid {
             display: grid;
             grid-template-columns: 36px repeat(12, 1fr);
@@ -594,12 +598,13 @@
                 } catch (e) { console.error("Cache Error", e); }
 
                 try {
-                    const res = await fetch(`${GAS_API_URL}?action=getHistoryData`);
-                    const json = await res.json();
-                    allData = json;
-                    try { localStorage.setItem(CACHE_KEY, JSON.stringify(json)); } catch(e){}
-                    resolve(allData);
-                } catch (e) {
+    // ★修正: History専用の受け口から取得する（必要なデータだけが返るため軽い）
+    const res = await fetch("https://lldb.noki-dochibi.workers.dev/history");
+    const json = await res.json();
+    allData = json;
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(allData)); } catch(e){}
+    resolve(allData);
+} catch (e) {
                     console.error(e);
                     resolve(null);
                 }
@@ -1248,6 +1253,19 @@
                 console.warn('GA4 Tracking Error:', e);
             }
         }
+
+        // スマホの画面を回転させた時だけ実行し、iOSのタップ領域ズレバグをリセットする
+        window.addEventListener('orientationchange', () => {
+            setTimeout(() => {
+                const grid = document.getElementById('grid-container');
+                if (grid) {
+                    const currentDisplay = grid.style.display;
+                    grid.style.display = 'none';
+                    grid.offsetHeight; // ブラウザに座標の再計算を強制
+                    grid.style.display = currentDisplay || 'grid';
+                }
+            }, 300); // 回転アニメーションが終わる頃に実行
+        });
     </script>
 </body>
 </html>
