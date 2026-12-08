@@ -54,6 +54,7 @@ let isLoadingFinished = false;
 let isFullDataLoaded = false; // 全データの読み込み完了を管理するフラグ
 let loadingEmojiInterval = null; // ★追加: 読み込みアニメーション用タイマー
 let isVoteRankingLoaded = false; // ★追加: 投票ランキングの取得状態
+let voteRankingCache = null; // ★追加: 投票ランキングの前回結果（即時表示用）
 
 // --- Initialization ---
 
@@ -82,6 +83,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   startLoadingAnimation(isCachedLoaded ? 'smart' : 'normal');
 
+// ★追加: ローディング画面をタップしたらアニメーションをスキップ
+const loadingContainer = document.getElementById('loading-container');
+if (loadingContainer) {
+  loadingContainer.addEventListener('click', skipLoadingAnimation);
+}
+
   try { if (typeof lucide !== 'undefined') lucide.createIcons(); } catch(e) {}
   try { setupRandomTriggers(); } catch(e) {}
 
@@ -103,8 +110,31 @@ document.addEventListener('DOMContentLoaded', () => {
       finishLoading();
     });
 
-  // ★追加：子画面の準備が完了したら、親画面にユーザーデータを要求する
-  window.parent.postMessage({ type: 'requestUserData' }, '*');
+  // ★追加: モーダル表示中は裏側のスクロールを止める
+// （CSSの overscroll-behavior だけでは、モーダルの中身が短くて
+// 　内側スクロールが発生しない場合に裏側へ伝わってしまうため）
+const modalIds = ['modal-overlay', 'memo-modal', 'song-detail-modal'];
+const isAnyModalOpen = () => modalIds.some(id => {
+  const el = document.getElementById(id);
+  return el && el.style.display === 'flex';
+});
+const updateModalScrollLock = () => {
+  document.body.style.overflow = isAnyModalOpen() ? 'hidden' : '';
+};
+modalIds.forEach(id => {
+  const el = document.getElementById(id);
+  if (el) {
+    new MutationObserver(updateModalScrollLock).observe(el, { attributes: true, attributeFilter: ['style'] });
+  }
+});
+document.addEventListener('touchmove', (e) => {
+  if (!isAnyModalOpen()) return;
+  if (e.target.closest('.modal-content')) return;
+  e.preventDefault();
+}, { passive: false });
+
+// ★追加：子画面の準備が完了したら、親画面にユーザーデータを要求する
+window.parent.postMessage({ type: 'requestUserData' }, '*');
 });
 
 // --- Data Loading & Caching ---
@@ -202,6 +232,15 @@ function startLoadingAnimation(mode) {
   }, (mode === 'smart' ? 1200 : 4000)); // アニメーション終了の合図も短縮
 }
 
+// ★追加: タップでローディングアニメーションをスキップする
+// アニメーション完了の合図だけを先に出す。データ読み込みが終わっていない場合は、
+// 読み込みが終わった時点で finishLoading が呼ばれるので、
+// 読み込み途中の画面が表示されることはない。
+function skipLoadingAnimation() {
+if (isLoadingFinished) return;
+if (animationFinishedResolver) animationFinishedResolver();
+}
+
 function finishLoading() {
   if (isLoadingFinished) return;
   isLoadingFinished = true;
@@ -231,22 +270,28 @@ function initializeApp(data, isFullLoad = true) {
   listData = data.listData || [];
 
   const updateEl = document.getElementById('last-update-date');
-  if (updateEl) {
-    if (data.lastUpdate) {
-        updateEl.textContent = data.lastUpdate;
-    } else if (allLiveRecords.length > 0) {
-        try {
-            const latestDate = allLiveRecords.reduce((latest, rec) => {
-                const d = new Date(rec.date);
-                return d > latest ? d : latest;
-            }, new Date(0));
-            
-            if (!isNaN(latestDate.getTime())) {
-                updateEl.textContent = `${latestDate.getFullYear()}/${('0' + (latestDate.getMonth() + 1)).slice(-2)}/${('0' + latestDate.getDate()).slice(-2)}`;
-            }
-        } catch(e) { console.error(e); }
-    }
-  }
+if (updateEl) {
+  // ★修正: 楽曲・会場タブの注記と書式を統一する
+  try {
+      let baseDate = null;
+      if (data.lastUpdate) {
+          const d = new Date(data.lastUpdate);
+          if (!isNaN(d.getTime())) baseDate = d;
+      }
+      if (!baseDate) {
+          // 日付の計算も楽曲タブと揃え、セトリ未登録の未来公演は除く
+          baseDate = allLiveRecords
+              .filter(rec => (rec.songCount || 0) > 0)
+              .reduce((latest, rec) => {
+                  const d = new Date(rec.date);
+                  return d > latest ? d : latest;
+              }, new Date(0));
+      }
+      if (baseDate && !isNaN(baseDate.getTime())) {
+          updateEl.textContent = `※${baseDate.getFullYear()}/${('0' + (baseDate.getMonth() + 1)).slice(-2)}/${('0' + baseDate.getDate()).slice(-2)} 時点`;
+      }
+  } catch(e) { console.error(e); }
+}
 
 // ★追加: 楽曲・会場タブに「何月何日時点」の注意書きを表示（セトリ未登録の未来公演は除く）
 try {
@@ -2392,9 +2437,13 @@ function renderCurrentIntervalRanking() {
 async function fetchAndRenderVoteRanking() {
   const container = document.getElementById('vote-ranking-container');
   if (!container) return;
-  
-  // ★修正: タブを開くたびに最新を取得するようスキップ判定を削除し、取得中はローディング表示を出す
-  container.innerHTML = '<div class="card-base bg-white p-4 text-center text-sm text-gray-400"><i class="animate-spin w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full inline-block align-middle mr-2"></i>最新のランキングを取得中...</div>';
+
+  // ★修正: 前回の結果があれば、まずそれを即座に表示する（裏で最新を取得し直す）
+  if (voteRankingCache) {
+    renderVoteRanking(container, voteRankingCache);
+  } else {
+    container.innerHTML = '<div class="card-base bg-white p-4 text-center text-sm text-gray-400"><i class="animate-spin w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full inline-block align-middle mr-2"></i>最新のランキングを取得中...</div>';
+  }
 
   try {
     const response = await fetch(`${API_URL}?action=getVoteRanking`);
@@ -2403,65 +2452,72 @@ async function fetchAndRenderVoteRanking() {
 
     if (result.status === 'success' && result.rankings && result.rankings.length > 0) {
       isVoteRankingLoaded = true;
-      let html = '';
-      
-      result.rankings.forEach((q, index) => {
-        let itemsHtml = '';
-        
-        if (q.items.length === 0) {
-          itemsHtml = '<p class="text-xs text-gray-400 py-2 text-center">まだ投票がありません</p>';
-        } else {
-          // 順位計算用の変数
-          let currentRank = 0;
-          let lastVal = -1;
-          let skip = 1;
-
-          // 全件表示しつつ、同票なら同じ順位にする
-          itemsHtml = q.items.map((item, i) => {
-            if (item.count !== lastVal) {
-              if (lastVal !== -1) { currentRank += skip; skip = 1; } 
-              else { currentRank = 1; }
-              lastVal = item.count;
-            } else {
-              skip++;
-            }
-
-            const rankColor = currentRank <= 3 ? ['text-aiko-pink','text-aiko-yellow','text-aiko-blue'][currentRank-1] : 'text-gray-400';
-            return `
-            <div class="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
-              <div class="flex items-center gap-2 overflow-hidden">
-                <span class="font-bold italic ${rankColor} w-5 text-center text-xs">${currentRank}</span>
-                <span class="text-sm font-bold text-gray-700 truncate">${item.song}</span>
-              </div>
-              <span class="text-[10px] font-bold text-gray-400 whitespace-nowrap">${item.count}票</span>
-            </div>`;
-          }).join('');
-        }
-
-       // アコーディオンUI (全件表示)
-        html += `
-        <details class="card-base bg-white p-0 shadow-sm border border-gray-100 overflow-hidden group">
-          <summary class="flex items-center justify-between p-4 cursor-pointer list-none bg-white">
-            <div class="text-sm font-bold text-gray-700 pr-2">
-              <span class="text-aiko-red mr-1">Q${index + 1}.</span> ${q.title}
-            </div>
-            <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 transition-transform group-open:rotate-180"></i>
-          </summary>
-          <div class="px-4 pb-4 border-t border-gray-50">
-            ${itemsHtml}
-          </div>
-        </details>`;
-      });
-
-      container.innerHTML = html;
-      if(typeof lucide !== 'undefined') lucide.createIcons(); // アイコン再描画
-    } else {
+      voteRankingCache = result.rankings;
+      renderVoteRanking(container, voteRankingCache);
+    } else if (!voteRankingCache) {
       container.innerHTML = '<div class="card-base bg-white p-4 text-center text-sm text-gray-400">まだ投票データがありません</div>';
     }
   } catch (error) {
     console.error('Error fetching vote ranking:', error);
-    container.innerHTML = '<div class="card-base bg-white p-4 text-center text-sm text-red-400">データの取得に失敗しました</div>';
+    if (!voteRankingCache) {
+      container.innerHTML = '<div class="card-base bg-white p-4 text-center text-sm text-red-400">データの取得に失敗しました</div>';
+    }
   }
+}
+
+function renderVoteRanking(container, rankings) {
+  let html = '';
+
+  rankings.forEach((q, index) => {
+    let itemsHtml = '';
+
+    if (q.items.length === 0) {
+      itemsHtml = '<p class="text-xs text-gray-400 py-2 text-center">まだ投票がありません</p>';
+    } else {
+      // 順位計算用の変数
+      let currentRank = 0;
+      let lastVal = -1;
+      let skip = 1;
+
+      // 全件表示しつつ、同票なら同じ順位にする
+      itemsHtml = q.items.map((item, i) => {
+        if (item.count !== lastVal) {
+          if (lastVal !== -1) { currentRank += skip; skip = 1; } 
+          else { currentRank = 1; }
+          lastVal = item.count;
+        } else {
+          skip++;
+        }
+
+        const rankColor = currentRank <= 3 ? ['text-aiko-pink','text-aiko-yellow','text-aiko-blue'][currentRank-1] : 'text-gray-400';
+        return `
+        <div class="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
+          <div class="flex items-center gap-2 overflow-hidden">
+            <span class="font-bold italic ${rankColor} w-5 text-center text-xs">${currentRank}</span>
+            <span class="text-sm font-bold text-gray-700 truncate">${item.song}</span>
+          </div>
+          <span class="text-[10px] font-bold text-gray-400 whitespace-nowrap">${item.count}票</span>
+        </div>`;
+      }).join('');
+    }
+
+   // アコーディオンUI (全件表示)
+    html += `
+    <details class="card-base bg-white p-0 shadow-sm border border-gray-100 overflow-hidden group">
+      <summary class="flex items-center justify-between p-4 cursor-pointer list-none bg-white">
+        <div class="text-sm font-bold text-gray-700 pr-2">
+          <span class="text-aiko-red mr-1">Q${index + 1}.</span> ${q.title}
+        </div>
+        <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 transition-transform group-open:rotate-180"></i>
+      </summary>
+      <div class="px-4 pb-4 border-t border-gray-50">
+        ${itemsHtml}
+      </div>
+    </details>`;
+  });
+
+  container.innerHTML = html;
+  if(typeof lucide !== 'undefined') lucide.createIcons(); // アイコン再描画
 }
 
 function renderVenueRanking() {
