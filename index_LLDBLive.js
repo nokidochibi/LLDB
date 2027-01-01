@@ -7,16 +7,47 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzy7CNn83anQMEsvNxyK3zH
 const CACHE_KEY = 'lldb_data_v4_1_update_history_v6';
 const AIKO_BIRTH = new Date(1975, 10, 22); // 1975/11/22
 
-// 配色定義 (Maintenance: Change colors here)
+// ★修正(2026-12-14): 詳細シートはbody直下へ移動するため、モーダルもbody直下へ上げてシートより前面に出す
+
+// ★修正(2026-12-14): ジャケット小画像は一時的な読込失敗で1回再試行してから隠す
+window.jacketRetryThumb = function (img) {
+  if (!img.dataset.retried) {
+    img.dataset.retried = '1';
+    const src = img.src;
+    setTimeout(() => { img.src = src + (src.includes('?') ? '&' : '?') + 'retry=1'; }, 1200);
+  } else {
+    img.style.visibility = 'hidden';
+  }
+};
+
+function liftModal(el) {
+  if (el && el.parentNode !== document.body) document.body.appendChild(el);
+}
+
+
+// 配色定義 (A1: 全ファイル共通パレット。CSS側の :root トークンと同値)
 const THEME_COLORS = {
-  POP:   '#FF6B6B', // 新色
-  ROCK:  '#54A0FF', // 新色
-  ALOHA: '#FFC048', // 新色
-  EVENT: '#B2BEC3', // 新色
-  PINK:  '#FF69B4', // aiko-pink (維持)
-  GRAY:  '#9CA3AF',
-  BG_GRAY: '#E5E7EB',
-  BG_GRAY_ALPHA: 'rgba(229, 231, 235, 0.8)'
+  BRAND: '#E63946',
+  BRAND_DARK: '#C1273B',
+  POP:   '#FF6B6B',
+  ROCK:  '#54A0FF',
+  ALOHA: '#FFC048',
+  EVENT: '#B2BEC3',
+  PINK:  '#FF69B4', // aiko-pink
+  SUCCESS: '#1F7A6F',
+  SUCCESS_LIGHT: '#E0F2F1',
+  WARNING: '#D97706',
+  ERROR: '#B4232A',
+  INFO: '#0284C7',
+  TEXT: '#334155',
+  TEXT_MUTED: '#64748B',
+  TEXT_FAINT: '#94A3B8',
+  BORDER: '#E2E8F0',
+  BORDER_STRONG: '#CBD5E1',
+  SURFACE_MUTED: '#F1F5F9',
+  GRAY:  '#94A3B8',
+  BG_GRAY: '#E2E8F0',
+  BG_GRAY_ALPHA: 'rgba(226, 232, 240, 0.8)'
 };
 
 // --- Global State ---
@@ -48,13 +79,22 @@ let allLiveRecords = [],
 let chartInstances = {};
 
 let selectedVenueInfo = null;
+// ★修正(2026-12-15): フリーワード廃止に伴い、会場/ツアー名ジャンプ用の内部絞り込みを保持する
+let textFilterValue = '';
+let selectedTourCats = new Set();
+let regionFilterValue = '';
+let yearFilterValue = '';
 let currentDisplayingRecord = null;
 let lastScrollPosition = 0;
 let isLoadingFinished = false;
+// ★修正(2026-12-17): 公演リンク（#/live/...）から入った場合はローディングと「今日は何の日」を出さない
+let enteredViaLiveLink = false;
+try { enteredViaLiveLink = /^#\/live\//.test(window.parent.location.hash || ''); } catch (e) {}
 let isFullDataLoaded = false; // 全データの読み込み完了を管理するフラグ
 let loadingEmojiInterval = null; // ★追加: 読み込みアニメーション用タイマー
 let isVoteRankingLoaded = false; // ★追加: 投票ランキングの取得状態
 let voteRankingCache = null; // ★追加: 投票ランキングの前回結果（即時表示用）
+let liveSortAsc = false; // ★C7: 公演リストの並び順（false=新しい順）
 
 // --- Initialization ---
 
@@ -81,7 +121,15 @@ document.addEventListener('DOMContentLoaded', () => {
     console.warn("Cache check failed:", e);
   }
 
-  startLoadingAnimation(isCachedLoaded ? 'smart' : 'normal');
+  if (enteredViaLiveLink) {
+    const lc0 = document.getElementById('loading-container');
+    if (lc0) lc0.style.display = 'none';
+    const mc0 = document.getElementById('main-content');
+    if (mc0) mc0.style.opacity = '1';
+    if (animationFinishedResolver) animationFinishedResolver();
+  } else {
+    startLoadingAnimation(isCachedLoaded ? 'smart' : 'normal');
+  }
 
 // ★追加: ローディング画面をタップしたらアニメーションをスキップ
 const loadingContainer = document.getElementById('loading-container');
@@ -245,7 +293,7 @@ function finishLoading() {
   if (isLoadingFinished) return;
   isLoadingFinished = true;
 
-  startConfetti();
+  if (!enteredViaLiveLink) startConfetti();
   const loadingDiv = document.getElementById('loading-container');
   if (loadingDiv) {
       loadingDiv.classList.add('fade-out');
@@ -307,6 +355,8 @@ try {
     if (songNote) songNote.textContent = asofText;
     const venueNote = document.getElementById('venue-asof-note');
     if (venueNote) venueNote.textContent = asofText;
+    const recordNote = document.getElementById('record-asof-note');
+    if (recordNote) recordNote.textContent = asofText;
   }
 } catch(e) { console.error(e); }
 
@@ -314,10 +364,10 @@ try {
 populateFilters(allLiveRecords);
 
   
-  const searchInput = document.getElementById('search-input');
-  if (searchInput && !searchInput.hasAttribute('data-listener-attached')) {
+  const songFilterEl = document.getElementById('song-filter-input');
+  if (songFilterEl && !songFilterEl.hasAttribute('data-listener-attached')) {
     setupEventListeners();
-    searchInput.setAttribute('data-listener-attached', 'true');
+    songFilterEl.setAttribute('data-listener-attached', 'true');
   }
 
   applyFilters();
@@ -340,6 +390,8 @@ renderRecordsTab();
       
       // ★修正: 分析が終わったこのタイミングでフラグを立てる
       isFullDataLoaded = true;
+      songTitleSetCache = null;
+      if (pendingRoute) { const r = pendingRoute; pendingRoute = null; openRoute(r); }
       if (loadingEmojiInterval) {
           clearInterval(loadingEmojiInterval);
           loadingEmojiInterval = null;
@@ -427,7 +479,7 @@ function renderAlbumChart() {
     data: {
       labels: albumData.map(item => item.albumName),
       datasets: [{
-        label: '演奏回数',
+        label: '披露回数',
         data: albumData.map(item => item.playCount),
         backgroundColor: 'rgba(255, 105, 180, 0.8)',
         borderColor: 'rgba(255, 105, 180, 1)',
@@ -469,6 +521,8 @@ function renderLiveCountChart() {
   if (chartInstances.liveCount) chartInstances.liveCount.destroy();
 
   const songToSearch = document.getElementById('song-search-input').value.trim();
+  const yearTitleEl = document.getElementById('song-year-chart-title');
+  if (yearTitleEl) yearTitleEl.textContent = songToSearch ? `年別披露回数：${songToSearch}` : '年別披露回数';
   const isMedleyIncluded = document.getElementById('medley-toggle').checked;
 
   const years = [];
@@ -579,7 +633,7 @@ function renderLiveCountChart() {
 function renderTotalLiveCategorySummary(targetSong = null) {
   // 文言更新
   const labelEl = document.getElementById('song-stats-label');
-  if (labelEl) labelEl.textContent = targetSong ? 'この曲の演奏公演数' : '全ライブ開催回数';
+  if (labelEl) labelEl.textContent = targetSong ? 'この曲の披露公演数' : '全ライブ開催回数';
 
   let targetRecords = allLiveRecords;
   
@@ -601,7 +655,6 @@ function renderTotalLiveCategorySummary(targetSong = null) {
 
   const totalCount = targetRecords.length;
   document.getElementById('total-held-lives').textContent = totalCount;
-
   const counts = { pop: 0, rock: 0, aloha: 0, other: 0 };
  targetRecords.forEach(rec => {
     const shortName = (rec.shortTourName || '').toLowerCase();
@@ -646,6 +699,9 @@ function renderTotalLiveCategorySummary(targetSong = null) {
 }
 
 function renderVenueLiveCountChart() {
+// ★修正(2027-01-01): 楽曲タブのように「年別開催回数：東京都」「：Zepp Tokyo (東京都)」と対象を付ける
+const venueYearTitle = document.getElementById('venue-year-title');
+if (venueYearTitle) venueYearTitle.textContent = selectedVenueInfo ? `年別開催回数：${selectedVenueInfo.name}` : '年別開催回数';
 const canvas = document.getElementById('venue-live-count-chart');
 if (!canvas) return;
 if (chartInstances.venueLiveCount) chartInstances.venueLiveCount.destroy();
@@ -673,7 +729,7 @@ let isMatch = true;
 if (selectedVenueInfo) {
 isMatch = false;
 if (selectedVenueInfo.type === 'venue') {
-const venueKey = rec.region === 'オンライン' ? 'オンライン' : `${rec.venue} (${rec.region})`;
+const venueKey = rec.region === 'オンライン' ? 'オンライン' : `${normalizeVenue(rec.venue, rec.date)} (${rec.region})`;
 if (venueKey === selectedVenueInfo.name) isMatch = true;
 } else if (selectedVenueInfo.type === 'region') {
 if (rec.region === selectedVenueInfo.name) isMatch = true;
@@ -748,6 +804,58 @@ y: { stacked: true, beginAtZero: true, min: 0, ticks: { font: { size: 10 }, step
 }
 
 // 新規追加: 場所ごとの開催回数サマリー（ドーナツグラフ）
+
+const VENUE_CAPACITY = {
+  '日本武道館': '約14,501人', '横浜アリーナ': '約17,000人', '大阪城ホール': '約16,000人',
+  'さいたまスーパーアリーナ': '最大約37,000人', 'クロコくんホール': '約10,000人', '日本ガイシホール': '約10,000人',
+  '東京国際フォーラム': 'ホールA 5,012席', 'フェスティバルホール': '2,700席', '神戸国際会館': '2,112席',
+  'ロームシアター京都': 'メインホール 2,005席', '仙台サンプラザ': '最大約2,710人', '札幌文化芸術劇場': '2,302席',
+  '福岡サンパレス': '2,316席', '上野学園ホール': '約1,861人（立見含む）', '日本特殊陶業市民会館': 'フォレストホール 2,291席',
+  'Zepp Haneda': 'スタンディング 2,925人', 'Zepp Nagoya': 'スタンディング 1,864人', 'Zepp Fukuoka': 'スタンディング 1,526人',
+  'Zepp Osaka Bayside': 'スタンディング 2,801人', 'Zepp Namba': 'スタンディング 2,513人', 'Zepp DiverCity': 'スタンディング 2,473人',
+  'Zepp Sapporo': 'スタンディング 2,009人', 'KT Zepp Yokohama': 'スタンディング 2,146人', 'Zepp Shinjuku': 'スタンディング 1,500人'
+};
+function venueCapacityText(venueKey) {
+  const base = venueKey.replace(/ \([^)]*\)$/, '');
+  const st = venueSearchText(base);
+  for (const [name, cap] of Object.entries(VENUE_CAPACITY)) {
+    if (st.includes(name) || base.includes(name)) return cap;
+  }
+  return '';
+}
+function renderVenueFacts() {
+  const el = document.getElementById('venue-facts');
+  if (!el) return;
+  if (!selectedVenueInfo || selectedVenueInfo.type !== 'venue') { el.style.display = 'none'; return; }
+  const key = selectedVenueInfo.name;
+  const recs = allLiveRecords.filter(rec => {
+    const vk = rec.region === 'オンライン' ? 'オンライン' : `${normalizeVenue(rec.venue, rec.date)} (${rec.region})`;
+    return vk === key;
+  }).sort((a, b) => a.date.localeCompare(b.date));
+  if (recs.length === 0) { el.style.display = 'none'; return; }
+  const base = key.replace(/ \([^)]*\)$/, '');
+  const region = (key.match(/\(([^)]*)\)$/) || [])[1] || '';
+  const info = VENUE_ERAS[normalizeVenue(recs[0].venue, recs[0].date)];
+  const currentName = info ? info.current : base;
+  const tours = [...new Set(recs.map(r => r.tourName))];
+  const cap = venueCapacityText(key);
+  const mapUrl = 'https://www.google.com/maps/search/' + encodeURIComponent(currentName + ' ' + region);
+  const seatUrl = 'https://www.google.com/search?q=' + encodeURIComponent(currentName + ' 座席表 アクセス');
+  el.innerHTML = `
+    <h3 class="font-bold mb-2 text-gray-700 text-base">📍 ${base}</h3>
+    <div class="text-sm text-gray-600">
+      <div class="venue-fact"><span class="venue-fact-label">初回公演：</span><span>${recs[0].date}（${recs[0].tourName}）</span></div>
+      <div class="venue-fact"><span class="venue-fact-label">直近公演：</span><span>${recs[recs.length - 1].date}（${recs[recs.length - 1].tourName}）</span></div>
+      <div class="venue-fact"><span class="venue-fact-label">ツアー数：</span><span>${tours.length}本</span></div>
+      ${cap ? `<div class="venue-fact"><span class="venue-fact-label">収容人数：</span><span>${cap.includes('約') ? cap : cap.replace(/(\d)/, '約$1')}</span></div>` : ''}
+    </div>
+    <div class="venue-facts-links">
+      <a href="${mapUrl}" target="_blank" rel="noopener noreferrer">🗺️ 地図で見る</a>
+      <a href="${seatUrl}" target="_blank" rel="noopener noreferrer">💺 座席表・アクセスを調べる</a>
+    </div>`;
+  el.style.display = 'block';
+}
+
 function renderVenueCategorySummary() {
 const labelEl = document.getElementById('venue-stats-label');
 if (labelEl) labelEl.textContent = selectedVenueInfo ? 'この場所の開催回数' : '全ライブ開催回数';
@@ -757,7 +865,7 @@ let targetRecords = allLiveRecords;
 if (selectedVenueInfo) {
 targetRecords = allLiveRecords.filter(rec => {
 if (selectedVenueInfo.type === 'venue') {
-const venueKey = rec.region === 'オンライン' ? 'オンライン' : `${rec.venue} (${rec.region})`;
+const venueKey = rec.region === 'オンライン' ? 'オンライン' : `${normalizeVenue(rec.venue, rec.date)} (${rec.region})`;
 return venueKey === selectedVenueInfo.name;
 } else if (selectedVenueInfo.type === 'region') {
 return rec.region === selectedVenueInfo.name;
@@ -869,8 +977,8 @@ function renderHeatmap(setlist) {
      
      const isFuture = y > liveYear;
      const emptyStyle = isFuture 
-        ? "background-color: #d1d5db; color: transparent; cursor: default;" 
-        : "background-color: #f3f4f6; color: transparent; cursor: default;";
+        ? "background-color: #CBD5E1; color: transparent; cursor: default;" 
+        : "background-color: #F1F5F9; color: transparent; cursor: default;";
 
      html += `<div class="flex flex-col gap-px flex-1">`;
 
@@ -1049,22 +1157,13 @@ function analyzePatterns(records) {
 // -----------------------------------------------------------
 
 function populateFilters(records, skipApply = false) {
-  const yearSelect = document.getElementById('year-select');
-  const regionSelect = document.getElementById('region-select');
   const years = new Set(), regions = new Set();
   records.forEach(rec => {
     if (rec.year) years.add(rec.year);
     if (rec.region) regions.add(rec.region);
   });
 
-  const createOptions = (select, current, data, suffix) => {
-    select.innerHTML = `<option value="">すべての${suffix}</option>`;
-    data.forEach(item => {
-      select.innerHTML += `<option value="${item}" ${item == current ? 'selected' : ''}>${item}${suffix === '年' ? '年' : ''}</option>`;
-    });
-  };
-
-  createOptions(yearSelect, yearSelect.value, Array.from(years).sort((a, b) => b - a), '年');
+  buildYearPanel(Array.from(years).sort((a, b) => b - a));
   
   const prefectureOrder = [
     "北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県",
@@ -1076,34 +1175,254 @@ function populateFilters(records, skipApply = false) {
     "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県", "オンライン"
   ];
 
-  createOptions(regionSelect, regionSelect.value, Array.from(regions).sort((a, b) => {
+  const sortedRegions = Array.from(regions).sort((a, b) => {
       let ia = prefectureOrder.indexOf(a);
       let ib = prefectureOrder.indexOf(b);
       if (ia === -1) ia = 999;
       if (ib === -1) ib = 999;
       return ia - ib;
-  }), '都道府県');
+  });
+  buildRegionPanel(sortedRegions);
+  buildTourCatPanel();
   if (!skipApply) applyFilters();
 }
+
+
+// ★修正(2026-12-31): ライブ種別は「すべてのLIVE」プルダウンで単一選択。選ぶと枠が種別の色になる
+const TOUR_CAT_LABELS = { '': 'すべてのLIVE', pop: 'POP', rock: 'ROCK', aloha: 'ALOHA', other: 'EVENT' };
+function tourCatOf(rec) {
+  const n = (rec.shortTourName || '').toLowerCase();
+  return n.includes('llp') ? 'pop' : n.includes('llr') ? 'rock' : n.includes('lla') ? 'aloha' : 'other';
+}
+function buildTourCatPanel() {
+  const panel = document.getElementById('tour-cat-panel');
+  if (!panel) return;
+  const current = selectedTourCats.size === 1 ? [...selectedTourCats][0] : '';
+  const counts = { '': allLiveRecords.length, pop: 0, rock: 0, aloha: 0, other: 0 };
+  allLiveRecords.forEach(rec => { counts[tourCatOf(rec)]++; });
+  panel.innerHTML = `<div class="region-grid">${Object.entries(TOUR_CAT_LABELS).map(([v, l]) =>
+    `<button class="region-chip${current === v ? ' active' : ''}" data-tour-cat-choice="${v}">${v === '' ? 'すべて' : l}<span class="chip-count">${counts[v]}</span></button>`).join('')}</div>`;
+  panel.querySelectorAll('[data-tour-cat-choice]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      setTourCatFilter(btn.dataset.tourCatChoice);
+      panel.style.display = 'none';
+      applyFilters();
+    });
+  });
+}
+function setTourCatFilter(cat) {
+  selectedTourCats.clear();
+  if (cat) selectedTourCats.add(cat);
+  const btn = document.getElementById('tour-cat-btn');
+  const label = document.getElementById('tour-cat-btn-label');
+  if (label) label.textContent = TOUR_CAT_LABELS[cat || ''];
+  if (btn) btn.className = btn.className.replace(/\bcat-(pop|rock|aloha|other)\b/g, '').trim() + (cat ? ` cat-${cat}` : '');
+  document.querySelectorAll('#tour-cat-panel [data-tour-cat-choice]').forEach(b => {
+    b.classList.toggle('active', b.dataset.tourCatChoice === (cat || ''));
+  });
+  if (cat) safeTrackEvent('select_content', { content_type: 'filter_tour', item_id: cat });
+}
+
+// ★修正(2026-12-15): 年も3列パネルで選ぶ
+function buildYearPanel(sortedYears) {
+  const panel = document.getElementById('year-panel');
+  if (!panel) return;
+  const counts = {};
+  allLiveRecords.forEach(rec => { if (rec.year) counts[rec.year] = (counts[rec.year] || 0) + 1; });
+  const chip = (value, label) => `<button class="region-chip${String(yearFilterValue) === String(value) ? ' active' : ''}" data-year="${value}">${label}<span class="chip-count">${value === '' ? allLiveRecords.length : (counts[value] || 0)}</span></button>`;
+  panel.innerHTML = `<div class="region-grid">${chip('', 'すべて')}${sortedYears.map(y => chip(y, `${y}年`)).join('')}</div>`;
+  panel.querySelectorAll('[data-year]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      setYearFilter(btn.dataset.year);
+      panel.style.display = 'none';
+      applyFilters();
+    });
+  });
+}
+function setYearFilter(value) {
+  yearFilterValue = value || '';
+  document.getElementById('year-btn')?.classList.toggle('filter-selected', !!yearFilterValue);
+  const label = document.getElementById('year-btn-label');
+  if (label) label.textContent = yearFilterValue ? `${yearFilterValue}年` : 'すべての年';
+  document.querySelectorAll('#year-panel [data-year]').forEach(btn => {
+    btn.classList.toggle('active', String(btn.dataset.year) === String(yearFilterValue));
+  });
+  if (yearFilterValue) safeTrackEvent('select_content', { content_type: 'filter_year', item_id: String(yearFilterValue) });
+}
+
+// ★修正(2026-12-15): 都道府県は3列パネルで選ぶ
+function buildRegionPanel(sortedRegions) {
+  const panel = document.getElementById('region-panel');
+  if (!panel) return;
+  const counts = {};
+  allLiveRecords.forEach(rec => { if (rec.region) counts[rec.region] = (counts[rec.region] || 0) + 1; });
+  const chip = (value, label) => `<button class="region-chip${regionFilterValue === value ? ' active' : ''}" data-region="${value}">${label}<span class="chip-count">${value === '' ? allLiveRecords.length : (counts[value] || 0)}</span></button>`;
+  panel.innerHTML = `<div class="region-grid">${chip('', 'すべて')}${sortedRegions.map(r => chip(r, r)).join('')}</div>`;
+  panel.querySelectorAll('[data-region]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      setRegionFilter(btn.dataset.region);
+      panel.style.display = 'none';
+      applyFilters();
+    });
+  });
+}
+function setRegionFilter(value) {
+  regionFilterValue = value || '';
+  document.getElementById('region-btn')?.classList.toggle('filter-selected', !!regionFilterValue);
+  const label = document.getElementById('region-btn-label');
+  if (label) label.textContent = regionFilterValue || 'すべての都道府県';
+  document.querySelectorAll('#region-panel [data-region]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.region === regionFilterValue);
+  });
+  if (regionFilterValue) safeTrackEvent('select_content', { content_type: 'filter_region', item_id: regionFilterValue });
+}
+
+// ★C3: 会場名の時代別表示（当時の名前を主、現名称を小さく添える）
+const VENUE_ERAS = {
+  '名古屋市民会館 / 日本特殊陶業市民会館 フォレストホール': { base: '名古屋市民会館', current: 'Niterra日本特殊陶業市民会館 フォレストホール', eras: [['2007/07/01', '中京大学文化市民会館'], ['2012/07/01', '日本特殊陶業市民会館 フォレストホール'], ['2023/08/29', 'Niterra日本特殊陶業市民会館 フォレストホール']] },
+  '広島厚生年金会館 / 上野学園ホール': { base: '広島厚生年金会館', current: '広島文化学園HBGホール', eras: [['2010/04/01', '広島市文化交流会館'], ['2012/11/01', '広島文化学園HBGホール']] },
+  '広島厚生年金会館': { base: '広島厚生年金会館', current: '広島厚生年金会館', eras: [], aliases: ['広島市文化交流会館', '広島文化学園HBGホール'] },
+  '広島郵便貯金ホール / 広島県立文化芸術ホール / ALSOKホール / 上野学園ホール': { base: '広島郵便貯金ホール', current: '上野学園ホール', eras: [['2007/07/01', 'ALSOKホール'], ['2012/07/01', '上野学園ホール']], formal: '広島県立文化芸術ホール' },
+  '北海道厚生年金会館 / さっぽろ芸術文化の館 ニトリ文化ホール': { base: '北海道厚生年金会館', current: 'ニトリ文化ホール', eras: [['2009/12/01', 'さっぽろ芸術文化の館'], ['2010/04/01', 'ニトリ文化ホール']] },
+  '石川厚生年金会館 / 本多の森ホール': { base: '石川厚生年金会館', current: '本多の森北電ホール', eras: [['2009/10/16', '本多の森ホール'], ['2023/07/01', '本多の森北電ホール']] },
+  '香川県県民ホール / アルファあなぶきホール / レクザムホール': { base: '香川県県民ホール', current: 'レクザムホール', eras: [['2008/04/01', 'アルファあなぶきホール'], ['2016/04/01', 'レクザムホール']] },
+  '名古屋市総合体育館 レインボーホール / 日本ガイシホール / クロコくんホール': { base: '名古屋市総合体育館 レインボーホール', current: 'クロコくんホール', eras: [['2007/04/01', '日本ガイシホール'], ['2026/04/01', 'クロコくんホール']], chain: ['名古屋市総合体育館', 'レインボーホール', '日本ガイシホール', 'クロコくんホール'] },
+  '鹿児島市民文化ホール / 宝山ホール': { base: '鹿児島市民文化ホール', current: '川商ホール', eras: [['2020/04/01', '川商ホール']] },
+  '鹿児島市民文化ホール': { base: '鹿児島市民文化ホール', current: '鹿児島市民文化ホール', eras: [], aliases: ['川商ホール'] },
+  '青森市文化会館 / リンクステーションホール青森': { base: '青森市文化会館', current: 'リンクステーションホール青森', eras: [['2012/04/01', 'リンクステーションホール青森']] },
+  '江坂Boomin Hall / ESAKA MUSE': { base: '江坂Boomin Hall', current: 'ESAKA MUSE', eras: [['2004/09/17', 'ESAKA MUSE']] },
+  '熊本市民会館 / 市民会館シアーズホーム夢ホール': { base: '熊本市民会館', current: '市民会館シアーズホーム夢ホール', eras: [['2008/07/01', '崇城大学市民ホール'], ['2012/04/01', '市民会館崇城大学ホール'], ['2016/04/01', '市民会館シアーズホーム夢ホール']] },
+  '愛媛県県民文化会館 / ひめぎんホール': { base: '愛媛県県民文化会館', current: '愛媛県県民文化会館', eras: [['2008/11/01', 'ひめぎんホール'], ['2019/04/01', '愛媛県県民文化会館']] },
+  '渋谷公会堂 / LINE CUBE SHIBUYA': { base: '渋谷公会堂', current: '渋谷公会堂', eras: [], aliases: ['LINE CUBE SHIBUYA'] },
+  '富山市芸術文化ホール / オーバード・ホール': { base: '富山市芸術文化ホール', current: 'オーバード・ホール', eras: [] },
+  '長野県松本文化会館 / キッセイ文化ホール': { base: '長野県松本文化会館', current: 'キッセイ文化ホール', eras: [['2012/07/01', 'キッセイ文化ホール']] },
+  '広島県立文化芸術ホール / ALSOKホール': { base: '広島県立文化芸術ホール', current: '上野学園ホール', eras: [['2007/07/01', 'ALSOKホール'], ['2012/07/01', '上野学園ホール']] },
+  '長野県県民文化会館 / ホクト文化ホール': { base: '長野県県民文化会館', current: 'ホクト文化ホール', eras: [['2009/04/01', 'ホクト文化ホール']] },
+  '八王子市民会館 / J:COMホール八王子': { base: '八王子市民会館', current: 'J:COMホール八王子', eras: [['2011/08/01', 'J:COMホール八王子']] },
+  '鳥取県立県民文化会館 / とりぎん文化会館': { base: '鳥取県立県民文化会館', current: '鳥取県立県民文化会館', eras: [], aliases: ['とりぎん文化会館'] },
+  '広島県立総合体育館 / 広島グリーンアリーナ': { base: '広島県立総合体育館', current: '広島グリーンアリーナ', eras: [] },
+  'グランディ・21 総合体育館 / セキスイハイムスーパーアリーナ': { base: 'グランディ・21 総合体育館', current: 'セキスイハイムスーパーアリーナ', eras: [['2006/04/01', 'ホットハウススーパーアリーナ'], ['2009/04/01', 'セキスイハイムスーパーアリーナ']] },
+  '山梨県立県民文化ホール / コラニー文化ホール': { base: '山梨県立県民文化ホール', current: 'コラニー文化ホール', eras: [['2011/04/01', 'コラニー文化ホール']], aliases: ['YCC県民文化ホール'] },
+  '山形県県民会館 / やまぎんホール': { base: '山形県県民会館', current: '山形県県民会館', eras: [], aliases: ['やまぎんホール'] },
+  '金沢市観光会館': { base: '金沢市観光会館', current: '金沢市観光会館', eras: [], aliases: ['金沢歌劇座'] },
+  '京都会館 第一ホール': { base: '京都会館 第一ホール', current: '京都会館 第一ホール', eras: [] }
+};
+// ★C3: データ側の表記ゆれ・混在を、表示と集計の前に正規化する
+function normalizeVenue(venue, dateStr) {
+  if (venue === '広島厚生年金会館 / 上野学園ホール') {
+    return (dateStr && dateStr >= '2012/07/25') ? '広島郵便貯金ホール / 広島県立文化芸術ホール / ALSOKホール / 上野学園ホール' : '広島厚生年金会館';
+  }
+  if (venue === '広島郵便貯金ホール' || venue === '広島県立文化芸術ホール / ALSOKホール' || venue === '広島郵便貯金ホール / 上野学園ホール' || venue === '広島郵便貯金ホール / ALSOKホール / 上野学園ホール') return '広島郵便貯金ホール / 広島県立文化芸術ホール / ALSOKホール / 上野学園ホール';
+  if (venue === '広島厚生年金会館 / 広島文化学園HBGホール') return '広島厚生年金会館';
+  if (venue === '鹿児島市民文化ホール / 宝山ホール' || venue === '鹿児島市民文化ホール / 川商ホール') return '鹿児島市民文化ホール';
+  if (venue === '石川厚生年金会館 / 本多の森ホール / 本多の森北電ホール') return '石川厚生年金会館 / 本多の森ホール';
+  if (venue === '名古屋市民会館 / 中京大学文化市民会館 / 日本特殊陶業市民会館 フォレストホール / Niterra日本特殊陶業市民会館 フォレストホール') return '名古屋市民会館 / 日本特殊陶業市民会館 フォレストホール';
+  if (venue === '渋谷公会堂') return '渋谷公会堂 / LINE CUBE SHIBUYA';
+  if (venue === '鳥取県立県民文化会館') return '鳥取県立県民文化会館 / とりぎん文化会館';
+  if (venue === '山形県県民会館') return '山形県県民会館 / やまぎんホール';
+  if (venue === '愛媛県県民文化会館') return '愛媛県県民文化会館\u00a0/\u00a0ひめぎんホール';
+  return venue.replace('仙台サンプラザ ホール', '仙台サンプラザホール');
+}
+function venueEraName(venue, dateStr) {
+  venue = normalizeVenue(venue, dateStr);
+  const info = VENUE_ERAS[venue];
+  if (!info) return venue;
+  let name = info.base;
+  for (const [from, eraName] of info.eras) {
+    if (dateStr >= from) name = eraName;
+  }
+  return name;
+}
+function venueDisplayHtml(rec) {
+  const info = VENUE_ERAS[normalizeVenue(rec.venue, rec.date)];
+  const era = venueEraName(rec.venue, rec.date);
+  if (!info || era === info.current) return `${era} (${rec.region})`;
+  return `${era} <span class="venue-current-name">現・${info.current}</span> (${rec.region})`;
+}
+function venueChainHtml(rec) {
+  const info = VENUE_ERAS[normalizeVenue(rec.venue, rec.date)];
+  if (!info) return '';
+  const names = info.chain ? [...info.chain] : [info.base];
+  if (!info.chain) {
+    if (info.formal) names.push(info.formal);
+    info.eras.forEach(e => names.push(e[1]));
+  }
+  const uniq = [...new Set(names)];
+  if (uniq.length <= 1) return '';
+  return `<p class="text-xs text-gray-500 mt-1">${uniq.join(' / ')}</p>`;
+}
+function venueSearchText(venue) {
+  venue = normalizeVenue(venue, null);
+  const info = VENUE_ERAS[venue];
+  if (!info) return venue;
+  return [venue, info.base, info.current, ...info.eras.map(e => e[1]), ...(info.aliases || [])].join(' ');
+}
+
+
+// ★C1: 年月ジャンプバー
+function buildJumpBar(records) {
+  // ★修正(2026-12-15): 年ボタンは廃止し、年プルダウンで選んだ年の月チップだけ出す
+  const monthBar = document.getElementById('jump-month-bar');
+  if (!monthBar) return;
+  const year = yearFilterValue;
+  if (year) buildMonthChips(records, year);
+  else monthBar.innerHTML = '';
+}
+function buildMonthChips(records, year) {
+  const monthBar = document.getElementById('jump-month-bar');
+  if (!monthBar) return;
+  const months = [...new Set(records.filter(r => r.date.startsWith(year)).map(r => r.date.slice(5, 7)))].sort();
+  monthBar.innerHTML = months.map(m => `<button class="jump-chip jump-chip-month" data-jump-month="${m}">${parseInt(m, 10)}月</button>`).join('');
+  monthBar.querySelectorAll('[data-jump-month]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      monthBar.querySelectorAll('.jump-chip').forEach(c => c.classList.toggle('active', c === btn));
+      scrollToCard(year, btn.dataset.jumpMonth);
+    });
+  });
+}
+function scrollToCard(year, month) {
+  const selector = month
+    ? `#live-list-container .live-card[data-year="${year}"][data-month="${month}"]`
+    : `#live-list-container .live-card[data-year="${year}"]`;
+  const card = document.querySelector(selector);
+  if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+let songTitleSetCache = null;
+function getSongTitleSet() {
+  if (songTitleSetCache && songTitleSetCache.size > 0) return songTitleSetCache;
+  const set = new Set();
+  allLiveRecords.forEach(rec => {
+    (rec.setlist || []).forEach(s => {
+      if (s === '__MEDLEY_START__' || s === '__MEDLEY_END__') return;
+      set.add(s.replace(/_アンコール/g, '').replace(/#\d+$/g, '').trim().toLowerCase());
+    });
+  });
+  songTitleSetCache = set;
+  return set;
+}
+
 
 function applyFilters() {
   const songFilterInput = document.getElementById('song-filter-input');
   let songFilterValue = songFilterInput.value;
   // ★修正: 環境によって文字化けしないよう、全角・半角それぞれ明示的に指定して確実に消去する
   songFilterValue = songFilterValue.replace(' ※楽曲タブから選択', '').replace(' ※楽曲タブから選択', '').replace('※楽曲タブから選択', '').replace('（楽曲タブから選択）', '').replace('(メドレー除外)', '').trim();
+  // ★入力が実在する曲名と完全一致したら、その曲だけに絞る（部分一致の誤解防止）
+  const songExact = songFilterInput.value.includes('※楽曲タブから選択') || getSongTitleSet().has(songFilterValue.toLowerCase());
 
   const isMedleyIncluded = document.getElementById('medley-toggle').checked;
   const isAttendedOnly = document.getElementById('attended-filter-toggle').checked; // ←この1行を復活させます
 
   const filters = {
-    search: document.getElementById('search-input').value.toLowerCase(),
-    tour: document.getElementById('tour-select').value,
-    year: document.getElementById('year-select').value,
-    region: document.getElementById('region-select').value,
+    search: textFilterValue.toLowerCase(),
+    year: yearFilterValue,
+    region: regionFilterValue,
     song: songFilterValue.toLowerCase(),
   };
+  const songHit = (clean) => songExact ? clean === filters.song : clean.includes(filters.song);
 
-  const searchInputVal = document.getElementById('search-input').value.trim();
+  const searchInputVal = textFilterValue.trim();
   const searchLower = searchInputVal.toLowerCase();
   
   const isExactTourMatch = searchInputVal && allLiveRecords.some(r => 
@@ -1111,7 +1430,7 @@ function applyFilters() {
     (r.shortTourName && r.shortTourName.toString().toLowerCase() === searchLower)
   );
 
-  const filteredRecords = allLiveRecords.filter(rec => {
+  let filteredRecords = allLiveRecords.filter(rec => {
     if (isAttendedOnly) {
        if (!userUserData.attendedLives || !userUserData.attendedLives[rec.date]) {
            return false;
@@ -1120,15 +1439,15 @@ function applyFilters() {
 
     const shortName = (rec.shortTourName || '').toLowerCase();
     let tourMatch = true;
-    if (filters.tour === 'pop') tourMatch = shortName.includes('llp');
-    else if (filters.tour === 'rock') tourMatch = shortName.includes('llr');
-    else if (filters.tour === 'aloha') tourMatch = shortName.includes('lla');
-    else if (filters.tour === 'other') tourMatch = !/ll(p|r|a)/.test(shortName);
+    if (selectedTourCats.size > 0) {
+      const cat = tourCatOf(rec);
+      tourMatch = selectedTourCats.has(cat);
+    }
 
     let songMatch = true;
     if (filters.song) {
         if (isMedleyIncluded) {
-            songMatch = rec.setlist.some(s => s.replace(/_アンコール/g, '').replace(/#\d+$/g, '').trim().toLowerCase() === filters.song);
+            songMatch = rec.setlist.some(s => songHit(s.replace(/_アンコール/g, '').replace(/#\d+$/g, '').trim().toLowerCase()));
         } else {
             let inMedley = false;
             let found = false;
@@ -1137,7 +1456,7 @@ function applyFilters() {
                 if (s === '__MEDLEY_END__') { inMedley = false; continue; }
                 if (inMedley) continue; 
                 const clean = s.replace(/_アンコール/g, '').replace(/#\d+$/g, '').trim().toLowerCase();
-                if (clean === filters.song) { found = true; break; }
+                if (songHit(clean)) { found = true; break; }
             }
             songMatch = found;
         }
@@ -1188,11 +1507,11 @@ function renderLiveList(records) {
 
   // データは読み込み完了しているが、検索結果が0件だった場合
   if (!records.length) {
-    container.innerHTML = '<p class="text-center text-gray-500 py-8 text-sm">該当する公演が見つかりませんでした。</p>';
+    container.innerHTML = '<div class="text-center py-8"><p class="text-gray-500 text-sm mb-3">条件に合う公演がなかったよ。<br>絞り込みをゆるめてみてね。</p><button class="action-btn clear-btn" onclick="clearAllFiltersFromEmpty()">絞り込みクリア</button></div>';
     return;
   }
 
-  records.sort((a, b) => new Date(b.date) - new Date(a.date)).forEach(rec => {
+  records.sort((a, b) => liveSortAsc ? new Date(a.date) - new Date(b.date) : new Date(b.date) - new Date(a.date)).forEach(rec => {
     const shortName = (rec.shortTourName || '').toLowerCase();
     let labelType = 'other', labelText = 'Event';
     if (shortName.includes('llp')) { labelType = 'pop'; labelText = 'POP'; }
@@ -1203,6 +1522,8 @@ function renderLiveList(records) {
 
     const card = document.createElement('div');
     card.className = 'card-base live-card cursor-pointer hover:shadow-md transition bg-white';
+    card.dataset.year = rec.date.slice(0, 4);
+    card.dataset.month = rec.date.slice(5, 7);
     card.innerHTML = `
       <div class="live-card-label ${labelType}">${labelText}</div>
       <div class="flex items-center gap-2 mt-1">
@@ -1210,17 +1531,19 @@ function renderLiveList(records) {
           ${isAttended ? '<span class="attended-badge" style="margin-left:0;"><i data-lucide="check" class="w-3 h-3"></i> 参戦</span>' : ''}
       </div>
       <p class="font-bold mt-1 text-gray-800 text-lg leading-tight">${rec.tourName}</p>
-      <p class="text-gray-600 text-sm mt-1">${rec.venue} (${rec.region})</p>
+      <p class="text-gray-600 text-sm mt-1">${venueDisplayHtml(rec)}</p>
       <p class="mt-2 font-semibold text-aiko-pink text-sm">セットリスト: ${rec.songCount}曲</p>`;
     card.onclick = () => showLiveDetail(rec);
     container.appendChild(card);
   });
   lucide.createIcons();
+  buildJumpBar(records);
 }
 
 // -----------------------------------------------------------
 // Detailed Views
 // -----------------------------------------------------------
+
 
 function showLiveDetail(rec) {
   // 修正：データがなくても中断せず、そのまま進む（読み込み完了後に自動更新されるため）
@@ -1232,21 +1555,39 @@ function showLiveDetail(rec) {
   document.body.classList.add('detail-view');
   currentDisplayingRecord = rec;
 
-  document.querySelectorAll('.tab-content, nav').forEach(el => el.style.display = 'none');
+  // ★C5b: 一覧の上にシートとして重ねる（一覧は隠さない）
+  document.body.classList.add('sheet-open');
+  let sheetBackdrop = document.getElementById('sheet-backdrop');
+  if (!sheetBackdrop) {
+    sheetBackdrop = document.createElement('div');
+    sheetBackdrop.id = 'sheet-backdrop';
+    sheetBackdrop.onclick = hideDetailView;
+    document.body.appendChild(sheetBackdrop);
+  }
+  const liveNo = liveNumberOf(rec);
+  notifyRoute(liveNo ? `#/live/${liveNo}` : `#/live/${rec.date}/${encodeURIComponent(rec.venue)}`);
 
   let backBtn = document.getElementById('back-button-fixed');
   if (!backBtn) {
     backBtn = document.createElement('div');
     backBtn.id = 'back-button-fixed';
     backBtn.className = 'back-button-circle';
+    backBtn.setAttribute('aria-label', '公演一覧へ戻る');
+    backBtn.setAttribute('role', 'button');
     backBtn.innerHTML = '<i data-lucide="arrow-left"></i>';
     document.body.appendChild(backBtn);
     backBtn.onclick = hideDetailView;
   }
-  backBtn.style.display = 'flex';
+  backBtn.style.display = 'none';
 
   const detailContainer = document.getElementById('live-detail');
+  if (detailContainer.parentNode !== document.body) document.body.appendChild(detailContainer);
+  detailContainer.classList.add('detail-sheet');
+  if (sheetHideTimer) { clearTimeout(sheetHideTimer); sheetHideTimer = null; }
+  detailContainer.style.transition = '';
   detailContainer.style.display = 'block';
+  detailContainer.scrollTop = 0;
+  detailContainer.style.transform = '';
 
   const userData = (userUserData.attendedLives && userUserData.attendedLives[rec.date]) || null;
   const isAttended = !!userData;
@@ -1338,7 +1679,7 @@ function showLiveDetail(rec) {
     // 修正: 高さは24pxのまま維持
     const containerStyle = 'position:relative; width:100%; height:24px; display:flex; flex-direction:column; justify-content:space-between; margin-top:0px; cursor:pointer;'; 
     // 修正: ライン7px
-    const lineStyle = 'width:100%; height:7px; background-color:#f3f4f6; border-radius:1px;';
+    const lineStyle = 'width:100%; height:7px; background-color:#F1F5F9; border-radius:1px;';
     
     // 修正: マーカー位置 (row * 8.5px)
     const topPos = row * 8.5; 
@@ -1346,7 +1687,7 @@ function showLiveDetail(rec) {
     const markerStyle = `position:absolute; left:${percent}%; top:${topPos}px; width:6px; height:7px; background-color:${dotColor}; border-radius:1px; z-index:2;`;
 
     // 吹き出し（ツールチップ）のスタイル
-    const tooltipStyle = 'position:absolute; bottom:100%; left:50%; transform:translateX(-50%); margin-bottom:4px; padding:2px 6px; background:rgba(0,0,0,0.8); color:#fff; font-size:10px; border-radius:3px; white-space:nowrap; display:none; z-index:10; pointer-events:none;';
+    const tooltipStyle = 'position:absolute; bottom:100%; left:50%; transform:translateX(-50%); margin-bottom:4px; padding:2px 6px; background:rgba(0,0,0,0.8); color:#fff; font-size:var(--fs-micro); border-radius:3px; white-space:nowrap; display:none; z-index:10; pointer-events:none;';
 
     // クリックで吹き出し表示をトグルする
     return `
@@ -1407,10 +1748,10 @@ function showLiveDetail(rec) {
       const spacerStyle = 'width:24px; height:24px; display:block;';
 
       // シングル画像 (青位置)
-      const sImg = songInfo.imgS ? `<img src="${songInfo.imgS}" style="${imgStyle}" loading="lazy" alt="S">` : `<span style="${spacerStyle}"></span>`;
+      const sImg = songInfo.imgS ? `<img src="${songInfo.imgS}" style="${imgStyle}" loading="lazy" alt="S" referrerpolicy="no-referrer" onerror="jacketRetryThumb(this)">` : `<span style="${spacerStyle}"></span>`;
       
       // アルバム画像 (赤位置)
-      const aImg = songInfo.imgA ? `<img src="${songInfo.imgA}" style="${imgStyle}" loading="lazy" alt="A">` : `<span style="${spacerStyle}"></span>`;
+      const aImg = songInfo.imgA ? `<img src="${songInfo.imgA}" style="${imgStyle}" loading="lazy" alt="A" referrerpolicy="no-referrer" onerror="jacketRetryThumb(this)">` : `<span style="${spacerStyle}"></span>`;
 
       // 横並びコンテナ (余計なマージンを削除)
       jacketsHtml = `<div style="display:flex; gap:4px; margin-right:8px; flex-shrink:0;">${sImg}${aImg}</div>`;
@@ -1432,8 +1773,8 @@ function showLiveDetail(rec) {
         playBtnHtml = `<div class="shrink-0 mr-1" style="width:24px; height:24px;"></div>`; // URLがない曲の余白
     }
 
-    // ★修正: 幅を58%に変更し、${playBtnHtml} を ${jacketsHtml} の直前に挿入
-    setlistHtml += `<div class="setlist-item${inMedley ? ' setlist-medley' : ''}${currentEncore > 0 ? ' setlist-encore' : ''}"><div class="setlist-left-content" style="width: 58%;"><span class="setlist-item-number">${inMedley ? `(${medleyNum++})` : `${songNum++}.`}</span><span class="setlist-item-title cursor-pointer hover:text-aiko-red transition-colors active:scale-95 inline-block font-bold decoration-dashed decoration-gray-300 underline-offset-4" style="text-decoration-line: underline;" onclick="openSongDetailModal('${cleanSong.replace(/'/g, "\\'")}')">${cleanSong}</span></div>${playBtnHtml}${jacketsHtml}${timeline}</div>`;
+    // ★修正(2027-01-01): 再生ボタンはジャケ写と分布図の間に置く
+    setlistHtml += `<div class="setlist-item${inMedley ? ' setlist-medley' : ''}${currentEncore > 0 ? ' setlist-encore' : ''}"><div class="setlist-left-content" style="width: 58%;"><span class="setlist-item-number">${inMedley ? `(${medleyNum++})` : `${songNum++}.`}</span><span class="setlist-item-title cursor-pointer hover:text-aiko-red transition-colors active:scale-95 inline-block font-bold decoration-dashed decoration-gray-300 underline-offset-4" style="text-decoration-line: underline;" onclick="openSongDetailModal('${cleanSong.replace(/'/g, "\\'")}')">${cleanSong}</span></div>${jacketsHtml}${playBtnHtml}${timeline}</div>`;
   });
 
   // 凡例(legendHtml)は削除しました。
@@ -1441,7 +1782,7 @@ function showLiveDetail(rec) {
   const summaryHtml = `
     <div class="mt-8 mb-4">
       <div class="card-base bg-white p-4 border border-gray-100 shadow-sm">
-        <h3 class="font-bold text-gray-700 text-sm mb-2 flex items-center gap-2">📊 成分分布図</h3>
+        <h3 class="font-bold text-gray-700 text-sm mb-2 flex items-center gap-2">📊 曲の分布図</h3>
         <!-- 修正: mb-3 を mb-1 に変更して、下のグラフとの余白を狭くしました -->
         <div class="flex flex-wrap gap-x-3 gap-y-1 text-sm font-bold mb-1">
           <span class="text-aiko-pink">● 表題曲: ${typeCounts['表題曲']}</span>
@@ -1459,10 +1800,10 @@ function showLiveDetail(rec) {
   const setlistSection = setlistHtml.trim() 
     ? `${summaryHtml}${setlistHeaderHtml}<div class="card-base shadow-none border border-gray-100 pb-2 bg-white">${setlistHtml}</div>` 
     : (!isFullDataLoaded ? 
-        `<div class="py-10 text-center"><div id="loading-emoji" class="text-2xl mb-2">🌱</div><p class="text-gray-400 text-sm">セトリ読み込み中...</p></div>` 
+        `<div class="py-10 text-center"><div id="loading-emoji" class="text-2xl mb-2">🌱</div><p class="text-gray-400 text-sm">セットリスト読み込み中...</p></div>` 
         : `<h3 class="font-bold mb-3 text-gray-700 text-lg">🎵 セットリスト</h3>
 <div class="card-base text-gray-500 text-sm leading-relaxed bg-white text-left">
-  この日のセトリがわかる方は <span class="text-blue-500 underline cursor-pointer font-bold" onclick="if(confirm('セトリ投稿フォームに移動しますか？')){ window.open('https://nokidochibi.github.io/LLDB_SetoriForm/', '_blank'); }">こちら</span> から教えてください。<br>
+  この日のセットリストがわかる方は <span class="text-blue-500 underline cursor-pointer font-bold" onclick="if(confirm('セットリスト投稿フォームに移動しますか？')){ window.open('https://nokidochibi.github.io/LLDB_SetoriForm/', '_blank'); }">こちら</span> から教えてください。<br>
   セットリストは順次更新予定です。
 </div>`);
 
@@ -1477,20 +1818,14 @@ function showLiveDetail(rec) {
       tweetHtml = `
         <div class="mt-10 pt-8 border-t border-dashed border-gray-200">
            <h3 class="font-bold text-gray-700 text-lg mb-4 flex items-center gap-2 justify-start">
-             <svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor" style="color: #000000;">
+             <svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor" style="color: #334155;">
                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path>
              </svg>
-             <span style="color: #000000;">After Live</span>
+             <span style="color: #334155;">After Live</span>
            </h3>
 
-           <div class="relative w-full flex justify-center" style="min-height: 200px;">
-             <blockquote class="twitter-tweet" data-lang="ja" data-theme="light" data-align="center">
-               <a href="${embedUrl}"></a>
-             </blockquote>
-             <a href="${linkUrl}" target="_blank" rel="noopener noreferrer" 
-                class="absolute inset-0 z-20 w-full h-full cursor-pointer" 
-                style="background: transparent;">
-             </a>
+           <div id="afterlive-tweet" class="relative w-full flex justify-center" style="min-height: 200px;">
+             <p class="text-sm text-gray-400 self-center">ツイートを読み込み中…</p>
            </div>
         </div>`;
   }
@@ -1526,7 +1861,14 @@ function showLiveDetail(rec) {
   // --- 年齢計算ロジック (End) ---
 
   detailContainer.innerHTML = `
-    <div id="detail-header-area" class="pt-2 -mt-2 cursor-pointer pl-[70px]">
+    <div class="sheet-grab"></div>
+    <div class="sheet-header" id="sheet-header">
+      <div class="sheet-header-row">
+        <button class="sheet-close-btn" onclick="hideDetailView()" aria-label="公演一覧へ戻る"><i data-lucide="x" class="w-4 h-4"></i> 公演一覧へ</button>
+        <button class="sheet-copy-btn" onclick="copyLiveLink()"><i data-lucide="link-2" class="w-4 h-4"></i> リンクをコピー</button>
+      </div>
+    </div>
+    <div id="detail-header-area" class="pt-3 cursor-pointer">
       <h2 class="font-extrabold mb-2 text-aiko-pink text-2xl leading-tight">${rec.tourName}</h2>
     </div>
     <div class="card-base mb-6 bg-white">
@@ -1536,16 +1878,15 @@ function showLiveDetail(rec) {
         <span class="text-xs text-gray-500 font-medium">aiko ${aikoAge}歳${userAgeInfo}</span>
       </div>
       <div class="border-t my-3 border-gray-100"></div>
-      <p class="text-gray-500 text-xs font-semibold mb-1">会場</p><p class="font-bold text-lg text-gray-800">${rec.venue} (${rec.region})</p>
+      <p class="text-gray-500 text-xs font-semibold mb-1">会場</p><p class="font-bold text-lg text-gray-800">${venueDisplayHtml(rec)}</p>${venueChainHtml(rec)}
     </div>
     ${attendanceHtml}
     
     ${setlistSection}
     ${tweetHtml}
-    <p class="text-center text-gray-400 mt-8 text-xs">※注:今まさにあなたが見ているセトリ 間違いじゃないとは言い切れない🌸</p>`;
+    <p class="text-center text-gray-400 mt-0 text-xs phrase-break">※今まさにあなたが見ているセトリ <span style="white-space:nowrap">間違いじゃないとは言い切れない🌸</span></p>`;
 
   document.getElementById('detail-header-area').onclick = hideDetailView;
-  document.getElementById('app').scrollTop = 0;
   lucide.createIcons(); 
 
   // ★追加: 読み込み中アニメーション（🌱→🌿→🌳）の開始
@@ -1564,27 +1905,56 @@ function showLiveDetail(rec) {
       }
   }
 
-  // ★追加: Twitter埋め込みウィジェットのロード処理
+  // ★修正(2026-12-14): 埋め込みが生成されず空白になる問題への対応。
+  // createTweetで明示的に生成し、失敗・時間切れの場合はXへのリンクカードを表示する
   if (rec.afterLiveTweet) {
+      const tweetId = (rec.afterLiveTweet.match(/status\/(\d+)/) || [])[1];
+      const container = document.getElementById('afterlive-tweet');
+      const showTweetFallback = () => {
+          if (!container || container.querySelector('iframe')) return;
+          container.innerHTML = `<a href="${rec.afterLiveTweet}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 border border-gray-200 rounded-2xl px-5 py-4 bg-white shadow-sm" style="text-decoration:none;">
+              <svg viewBox="0 0 24 24" class="w-6 h-6" fill="currentColor" style="color:#334155; flex-shrink:0;"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></svg>
+              <span class="text-left"><span class="block font-bold text-gray-800 text-sm">aikoの終演後ポスト</span><span class="block text-xs text-gray-500 mt-0.5">タップしてXで見る</span></span>
+            </a>`;
+      };
+      const renderTweet = () => {
+          if (!container || !tweetId || !window.twttr || !window.twttr.widgets) { showTweetFallback(); return; }
+          container.innerHTML = '';
+          window.twttr.widgets.createTweet(tweetId, container, { lang: 'ja', theme: 'light', align: 'center' })
+            .then(el => {
+                if (!el) { showTweetFallback(); return; }
+                const overlay = document.createElement('a');
+                overlay.href = rec.afterLiveTweet;
+                overlay.target = '_blank';
+                overlay.rel = 'noopener noreferrer';
+                overlay.className = 'absolute inset-0 z-20 w-full h-full cursor-pointer';
+                overlay.style.background = 'transparent';
+                container.appendChild(overlay);
+            })
+            .catch(showTweetFallback);
+      };
       if (window.twttr && window.twttr.widgets) {
-          // すでにロード済みの場合は再スキャン
-          window.twttr.widgets.load(document.getElementById('live-detail'));
+          renderTweet();
       } else {
-          // まだスクリプトがない場合はロード
-          if (!document.getElementById('twitter-wjs')) {
-              const script = document.createElement('script');
+          let script = document.getElementById('twitter-wjs');
+          if (!script) {
+              script = document.createElement('script');
               script.id = 'twitter-wjs';
               script.src = "https://platform.twitter.com/widgets.js";
               script.charset = "utf-8";
               script.async = true;
               document.body.appendChild(script);
           }
+          script.addEventListener('load', renderTweet);
+          script.addEventListener('error', showTweetFallback);
+          setTimeout(showTweetFallback, 8000);
       }
   }
 
   setTimeout(() => renderHeatmap(rec.setlist), 0);
 }
 
+let sheetHideTimer = null;
 function hideDetailView() {
   // ★追加: 画面を閉じる時にアニメーション停止
   if (loadingEmojiInterval) {
@@ -1593,23 +1963,261 @@ function hideDetailView() {
   }
 
   document.body.classList.remove('detail-view');
-  document.getElementById('live-detail').style.display = 'none';
-  document.getElementById('back-button-fixed').style.display = 'none';
-  document.querySelector('nav').style.display = 'flex';
-  
-  // ヒートマップはinnerHTML書き換えのため明示的な破棄は不要
+  document.body.classList.remove('sheet-open');
+  const detailEl = document.getElementById('live-detail');
+  // ★修正(2026-12-15): 閉じる時も下へ下がるアニメーションを付ける
+  detailEl.style.transition = 'transform 260ms cubic-bezier(.32,.72,.35,1)';
+  detailEl.style.transform = 'translateY(100%)';
+  if (sheetHideTimer) clearTimeout(sheetHideTimer);
+  sheetHideTimer = setTimeout(() => {
+    detailEl.style.display = 'none';
+    detailEl.style.transform = '';
+    detailEl.style.transition = '';
+    sheetHideTimer = null;
+  }, 270);
+  const backBtnEl = document.getElementById('back-button-fixed');
+  if (backBtnEl) backBtnEl.style.display = 'none';
 
+  // 一覧はシートの下に残っているので、スクロール位置を保ったまま再描画だけする
+  const appEl = document.getElementById('app');
+  const st = lastScrollPosition || 0;
   applyFilters();
+  appEl.scrollTop = st;
+  requestAnimationFrame(() => { appEl.scrollTop = st; });
+  setTimeout(() => { appEl.scrollTop = st; }, 80);
 
   const currentTab = document.querySelector('.tab-item.active').dataset.tab;
-  document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
-  document.getElementById(`tab-${currentTab}`).style.display = 'block';
-
-  if (currentTab === 'search') {
-      document.getElementById('app').scrollTop = lastScrollPosition;
-  }
+  notifyRoute('#/tab/' + currentTab);
 
   currentDisplayingRecord = null;
+}
+
+// ★B3: 曲詳細モーダルから楽曲タブへ
+// ★B6: この公演へのリンクをコピー
+// ★修正(2027-01-01): 公演リンクは通し番号で短くする（古い順。新しい公演が増えても番号はずれない）
+function sortedLiveRecords() {
+  return [...allLiveRecords].sort((a, b) =>
+    a.date.localeCompare(b.date) || String(a.venue).localeCompare(String(b.venue)) || String(a.tourName).localeCompare(String(b.tourName)));
+}
+function liveNumberOf(rec) {
+  const i = sortedLiveRecords().indexOf(rec);
+  return i >= 0 ? i + 1 : null;
+}
+function copyLiveLink() {
+  if (!currentDisplayingRecord) return;
+  const rec = currentDisplayingRecord;
+  const n = liveNumberOf(rec);
+  const route = n ? `#/live/${n}` : `#/live/${rec.date.replace(/-/g, '/')}/${encodeURIComponent(rec.venue)}`;
+  let url = route;
+  try {
+    url = window.parent.location.origin + window.parent.location.pathname + route;
+  } catch (e) {
+    url = location.origin + location.pathname.replace(/index_LLDBLive\.html$/, '') + route;
+  }
+  const done = () => showLiveToast('リンクをコピーしたよ');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(done).catch(() => fallbackCopyText(url, done));
+  } else {
+    fallbackCopyText(url, done);
+  }
+}
+
+function fallbackCopyText(text, done) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); done(); } catch (e) { showLiveToast('コピーできなかったみたい'); }
+  ta.remove();
+}
+
+function showLiveToast(msg) {
+  let toast = document.getElementById('live-toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'live-toast';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => toast.classList.remove('show'), 2200);
+}
+
+// ★B6: 親画面（シェル）へ現在のルートを通知
+function notifyRoute(route) {
+  try { window.parent.postMessage({ type: 'routeChanged', route }, '*'); } catch (e) {}
+}
+
+// ★B6: ルートを開く（シェルからの指示・共有リンク）
+let pendingRoute = null;
+function openRoute(route, retry) {
+  if (!route) return;
+  if (!isFullDataLoaded) {
+    pendingRoute = route;
+    return;
+  }
+  const parts = route.replace(/^#\//, '').split('/');
+  const kind = parts[0];
+  if (kind === 'tab' && parts[1]) {
+    switchToTab(parts[1]);
+  } else if (kind === 'song' && parts[1]) {
+    selectSong(decodeURIComponent(parts.slice(1).join('/')));
+  } else if (kind === 'live' && parts[1]) {
+    if (/^\d+$/.test(parts[1]) && !parts[2]) {
+      const rec = sortedLiveRecords()[parseInt(parts[1], 10) - 1];
+      if (rec) showLiveDetail(rec);
+      else showLiveToast('リンクの公演が見つからなかったよ');
+      return;
+    }
+    let date, venue;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(parts[1])) {
+      date = parts[1].replace(/-/g, '/');
+      venue = parts[2] ? decodeURIComponent(parts.slice(2).join('/')) : '';
+    } else {
+      date = parts.slice(1, 4).join('/');
+      venue = parts[4] ? decodeURIComponent(parts.slice(4).join('/')) : '';
+    }
+    const rec = allLiveRecords.find(r => r.date === date && (!venue || r.venue === venue))
+      || allLiveRecords.find(r => r.date === date);
+    if (rec) showLiveDetail(rec);
+    else showLiveToast('リンクの公演が見つからなかったよ');
+  } else if (kind === 'venue' && parts[1]) {
+    const query = decodeURIComponent(parts.slice(1).join('/'));
+    const keys = [...new Set(allLiveRecords.map(r => `${normalizeVenue(r.venue, r.date)} (${r.region})`))];
+    const qBase = query.replace(/ \([^)]*\)$/, '');
+    const qParts = qBase.split(' / ').map(p => p.trim()).filter(Boolean);
+    let key = keys.find(k => k === query)
+      || keys.find(k => k.includes(qBase))
+      || keys.find(k => { const st = venueSearchText(k.replace(/ \([^)]*\)$/, '')); return qParts.some(p => st.includes(p) || k.includes(p)); });
+    switchToTab('venue');
+    if (key) selectVenue(key);
+  }
+}
+
+// ★B1: ホームタブ描画
+function computeAnniversaries() {
+  const today = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Tokyo' }));
+  const tm = today.getMonth() + 1, td = today.getDate();
+  const isSame = (val) => {
+    if (!val) return false;
+    const d = new Date(new Date(val).toLocaleString('en-US', { timeZone: 'Asia/Tokyo' }));
+    return !isNaN(d.getTime()) && d.getMonth() + 1 === tm && d.getDate() === td;
+  };
+  const out = [];
+  if (typeof listData !== 'undefined' && Array.isArray(listData)) {
+    listData.forEach(item => { if (isSame(item.releaseDate)) out.push({ type: 'cd', data: item }); });
+  }
+  allLiveRecords.forEach(rec => { if (isSame(rec.date)) out.push({ type: 'live', data: rec }); });
+  return out;
+}
+
+function showLiveDetailByDate(date, venue) {
+  const rec = allLiveRecords.find(r => r.date === date && r.venue === venue) || allLiveRecords.find(r => r.date === date);
+  if (rec) showLiveDetail(rec);
+}
+
+function goSongTabSearch(title) {
+  switchToTab('song');
+  const input = document.getElementById('song-search-input');
+  if (input) { input.value = title; input.dispatchEvent(new Event('input', { bubbles: true })); }
+}
+
+function openRandomLive() {
+  const pool = allLiveRecords.filter(r => r.setlist && r.setlist.length > 0);
+  if (pool.length === 0) return;
+  showLiveDetail(pool[Math.floor(Math.random() * pool.length)]);
+}
+
+function requestSwitchApp(app) {
+  try { window.parent.postMessage({ type: 'switchApp', app }, '*'); } catch (e) {}
+}
+
+function requestOpenAbout() {
+  try { window.parent.postMessage({ type: 'openAbout' }, '*'); } catch (e) {}
+}
+
+// ★C5b: シートのスワイプダウンで閉じる
+function setupSheetSwipe() {
+  const sheet = document.getElementById('live-detail');
+  if (!sheet || sheet._swipeReady) return;
+  sheet._swipeReady = true;
+  // ★修正(2026-12-14): ブラウザのスクロールと競合して指とシートがずれていたため、
+  // ポインター操作で掴んだ瞬間からシートが指に1対1でついてくる形にした
+  let startY = null, startX = null, dy = 0, dragging = false, pointerId = null, startTime = 0, lastY = 0, lastTime = 0, velocity = 0;
+  let baseY = 0, dragEngagedAt = 0;
+  // ★修正(2026-12-31): ドラッグ直後のクリックで下の行・ボタンが開かないよう抑止する
+  sheet.addEventListener('click', (e) => {
+    if (performance.now() - dragEngagedAt < 350) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  sheet.addEventListener('pointerdown', (e) => {
+    const header = sheet.querySelector('.sheet-header');
+    const inHeader = (header && header.contains(e.target)) || (e.target.closest && e.target.closest('.sheet-grab'));
+    // ★修正(2026-12-15): ヘッダー（つまみバー）はスクロール位置に関わらず掴めるようにした。
+    // 以前は少しでもスクロールしていると掴めず「感度が悪い」状態だった
+    if (!inHeader && sheet.scrollTop >= 1) return;
+    const nearTop = e.clientY - sheet.getBoundingClientRect().top <= 160;
+    if (!inHeader && !nearTop) return;
+    // ★修正(2026-12-31): 閉じるアニメーション中に掴み直したら、消えるタイマーを止めて現在の位置から続ける
+    if (sheetHideTimer) {
+      clearTimeout(sheetHideTimer); sheetHideTimer = null;
+      document.body.classList.add('detail-view');
+      document.body.classList.add('sheet-open');
+    }
+    const m = /translateY\(([\d.]+)px\)/.exec(sheet.style.transform || '');
+    baseY = m ? parseFloat(m[1]) : 0;
+    startY = e.clientY; startX = e.clientX; dy = baseY; dragging = false; pointerId = e.pointerId;
+    startTime = performance.now(); lastY = e.clientY; lastTime = startTime; velocity = 0;
+  });
+  sheet.addEventListener('pointermove', (e) => {
+    if (startY === null || e.pointerId !== pointerId) return;
+    const moveY = e.clientY - startY;
+    const moveX = e.clientX - startX;
+    if (!dragging) {
+      if (moveY > 4 && moveY > Math.abs(moveX)) {
+        dragging = true;
+        sheet.style.transition = 'none';
+        try { sheet.setPointerCapture(pointerId); } catch (_) {}
+      } else if (Math.abs(moveY) > 10 || Math.abs(moveX) > 10) {
+        startY = null; pointerId = null; return;
+      } else return;
+    }
+    dy = Math.max(0, baseY + moveY);
+    const now = performance.now();
+    if (now > lastTime) velocity = (e.clientY - lastY) / (now - lastTime);
+    lastY = e.clientY; lastTime = now;
+    sheet.style.transform = `translateY(${dy}px)`;
+    // ★修正(2027-01-01): 下に下げてもバーの位置は固定する
+    const grab = sheet.querySelector('.sheet-grab');
+    if (grab) grab.style.transform = `translateY(${-dy}px)`;
+    e.preventDefault();
+  });
+  const endDrag = () => {
+    if (startY === null) return;
+    if (dragging) {
+      dragEngagedAt = performance.now();
+      // ★修正(2026-12-15): シートの高さの50%より下げたら閉じ、それ未満は表示し続ける
+      const grab = sheet.querySelector('.sheet-grab');
+      if (dy > sheet.getBoundingClientRect().height * 0.5) {
+        sheet.style.transform = '';
+        if (grab) grab.style.transform = '';
+        hideDetailView();
+      } else {
+        sheet.style.transition = 'transform 0.2s ease';
+        if (grab) { grab.style.transition = 'transform 0.2s ease'; grab.style.transform = ''; }
+        sheet.style.transform = '';
+        setTimeout(() => { sheet.style.transition = ''; if (grab) grab.style.transition = ''; }, 220);
+      }
+    }
+    startY = null; startX = null; dy = 0; dragging = false; pointerId = null;
+  };
+  sheet.addEventListener('pointerup', endDrag);
+  sheet.addEventListener('pointercancel', endDrag);
+  // ★修正(2027-01-01): 掴み先がシートへ移る時のlostpointercapture（元の要素で発生し伝わる）で
+  // ドラッグ終了と誤判定し、掴んでも下がらなくなっていた。シート自身の時だけ終了にする
+  sheet.addEventListener('lostpointercapture', (e) => { if (e.target === sheet) endDrag(); });
 }
 
 function copySetlist() {
@@ -1660,22 +2268,35 @@ function copySetlist() {
 // -----------------------------------------------------------
 
 function searchVenue(venue) {
-  ['tour-select', 'year-select', 'region-select', 'song-filter-input'].forEach(id => document.getElementById(id).value = '');
-  document.getElementById('search-input').value = venue;
+  resetFilterStates();
+  document.getElementById('song-filter-input').value = '';
+  textFilterValue = venue;
   switchToTab('search');
   applyFilters();
 }
 
 function searchRegion(region) {
-  ['search-input', 'tour-select', 'year-select', 'song-filter-input'].forEach(id => document.getElementById(id).value = '');
-  document.getElementById('region-select').value = region;
+  resetFilterStates();
+  document.getElementById('song-filter-input').value = '';
+  setRegionFilter(region);
   switchToTab('search');
   applyFilters();
 }
 
+function resetFilterStates() {
+  textFilterValue = '';
+  setTourCatFilter('');
+  setRegionFilter('');
+  setYearFilter('');
+}
+
 function selectSong(songName) {
+  notifyRoute('#/song/' + encodeURIComponent(songName));
+  selectedSongName = songName;
   document.getElementById('song-search-input').value = songName;
-  switchToTab('song'); 
+  openTabSearchBar('song-search-bar', 'song-search-toggle');
+  updateSongSearchClearBtn();
+  switchToTab('song');
   renderSongRanking();
   renderLiveCountChart();
   renderTotalLiveCategorySummary(songName);
@@ -1683,8 +2304,11 @@ function selectSong(songName) {
 }
 
 function selectVenue(fullVenueName) {
+    notifyRoute('#/venue/' + encodeURIComponent(fullVenueName));
   selectedVenueInfo = { type: 'venue', name: fullVenueName };
   document.getElementById('venue-search-input').value = fullVenueName;
+  openTabSearchBar('venue-search-bar', 'venue-search-toggle');
+  updateVenueClearBtn();
   switchToTab('venue');
   document.querySelectorAll('.venue-tab').forEach(t => t.classList.remove('active'));
   document.querySelector('.venue-tab[data-venue-tab="venue"]').classList.add('active');
@@ -1694,12 +2318,15 @@ function selectVenue(fullVenueName) {
   renderVenueRanking();
 renderVenueLiveCountChart();
 renderVenueCategorySummary();
+renderVenueFacts();
 document.getElementById('venue-show-setlist-btn').style.display = 'inline-block';
 }
 
 function selectRegion(regionName) {
   selectedVenueInfo = { type: 'region', name: regionName };
   document.getElementById('venue-search-input').value = regionName;
+  openTabSearchBar('venue-search-bar', 'venue-search-toggle');
+  updateVenueClearBtn();
   switchToTab('venue');
   document.querySelectorAll('.venue-tab').forEach(t => t.classList.remove('active'));
   document.querySelector('.venue-tab[data-venue-tab="region"]').classList.add('active');
@@ -1709,10 +2336,12 @@ function selectRegion(regionName) {
   renderVenueRanking();
 renderVenueLiveCountChart();
 renderVenueCategorySummary();
+renderVenueFacts();
 document.getElementById('venue-show-setlist-btn').style.display = 'inline-block';
 }
 
 function switchToTab(tabId) {
+    notifyRoute('#/tab/' + tabId);
     // ガード処理を削除（読み込み中でも切り替えを許可）
     document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
     const targetTabItem = document.querySelector(`.tab-item[data-tab="${tabId}"]`);
@@ -1754,6 +2383,7 @@ function switchToTab(tabId) {
 renderVenueRanking();
 renderVenueLiveCountChart();
 renderVenueCategorySummary();
+renderVenueFacts();
 if(chartInstances.venueLiveCount) chartInstances.venueLiveCount.resize();
 }
 }
@@ -1975,8 +2605,8 @@ function renderUserCharts(allYearly, userYearly, cat, targetSong = null, breakdo
                 {
                     label: '未参戦 (全ライブ)',
                     data: years.map(y => Math.max(0, (allYearly[y] || 0) - (userYearly[y] || 0))),
-                    backgroundColor: 'rgba(229, 231, 235, 0.5)',
-                    borderColor: 'rgba(229, 231, 235, 1)',
+                    backgroundColor: 'rgba(226, 232, 240, 0.5)',
+                    borderColor: 'rgba(226, 232, 240, 1)',
                     borderWidth: 1,
                     borderRadius: 4,
                     stack: 'stack1',
@@ -2096,7 +2726,7 @@ function renderUserSongRanking() {
     const yearText = item.lastYear > 0 ? `(${item.lastYear}年)` : '(ー)';
 
     return `
-      <div class="card-base p-3 mb-2 clickable-item flex items-center border border-gray-100 bg-white" onclick="selectUserSong('${item.name.replace(/'/g, "\\'")}')">
+      <div class="card-base p-3 mb-2 clickable-item flex items-center border border-gray-100 bg-white${item.name === selectedUserSongName ? ' ranking-selected' : ''}" onclick="selectUserSong('${item.name.replace(/'/g, "\\'")}')">
         <span class="rank-number ${rankColor}">${currentRank}</span>
         <span class="song-title text-gray-700">${item.name}</span>
         <span class="song-count">${item.count} <span>回</span></span>
@@ -2162,7 +2792,7 @@ function renderSongRanking() {
     const yearText = item.year > 0 ? `(${item.year}年)` : '(ー)';
 
     return `
-    <div class="card-base p-3 mb-2 clickable-item flex items-center border border-gray-100 bg-white" onclick="selectSong('${item.song.replace(/'/g, "\\'")}')">
+    <div class="card-base p-3 mb-2 clickable-item flex items-center border border-gray-100 bg-white${item.song === selectedSongName ? ' ranking-selected' : ''}" onclick="selectSong('${item.song.replace(/'/g, "\\'")}')">
     <span class="rank-number ${rankColor}">${currentRank}</span>
     <span class="song-title text-gray-700">${item.song}</span>
     <span class="song-count">${item.count} <span>回</span></span>
@@ -2465,6 +3095,14 @@ async function fetchAndRenderVoteRanking() {
   }
 }
 
+function toggleVoteOverflow(btn) {
+  const card = btn.closest('.card-base') || btn.parentElement;
+  const items = card.querySelectorAll('.vote-overflow-item');
+  const expanding = items.length && items[0].style.display === 'none';
+  items.forEach(el => el.style.display = expanding ? 'flex' : 'none');
+  btn.textContent = expanding ? 'たたむ' : `同率の曲をすべて見る（残り${items.length}曲）`;
+}
+
 function renderVoteRanking(container, rankings) {
   let html = '';
 
@@ -2491,7 +3129,7 @@ function renderVoteRanking(container, rankings) {
 
         const rankColor = currentRank <= 3 ? ['text-aiko-pink','text-aiko-yellow','text-aiko-blue'][currentRank-1] : 'text-gray-400';
         return `
-        <div class="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
+        <div class="flex items-center justify-between py-2 border-b border-gray-50 last:border-0${i >= 10 ? ' vote-overflow-item' : ''}"${i >= 10 ? ' style="display:none"' : ''}>
           <div class="flex items-center gap-2 overflow-hidden">
             <span class="font-bold italic ${rankColor} w-5 text-center text-xs">${currentRank}</span>
             <span class="text-sm font-bold text-gray-700 truncate">${item.song}</span>
@@ -2499,12 +3137,15 @@ function renderVoteRanking(container, rankings) {
           <span class="text-[10px] font-bold text-gray-400 whitespace-nowrap">${item.count}票</span>
         </div>`;
       }).join('');
+      if (q.items.length > 10) {
+        itemsHtml += `<button class="vote-expand-btn" onclick="toggleVoteOverflow(this)">同率の曲をすべて見る（残り${q.items.length - 10}曲）</button>`;
+      }
     }
 
    // アコーディオンUI (全件表示)
     html += `
     <details class="card-base bg-white p-0 shadow-sm border border-gray-100 overflow-hidden group">
-      <summary class="flex items-center justify-between p-4 cursor-pointer list-none bg-white">
+      <summary class="flex items-center justify-between px-4 py-1.5 cursor-pointer list-none bg-white">
         <div class="text-sm font-bold text-gray-700 pr-2">
           <span class="text-aiko-red mr-1">Q${index + 1}.</span> ${q.title}
         </div>
@@ -2535,7 +3176,7 @@ function renderVenueRanking() {
 
   const vcs = {}, rcs = {};
   allLiveRecords.forEach(rec => {
-    const venueKey = rec.region === 'オンライン' ? 'オンライン' : `${rec.venue} (${rec.region})`;
+    const venueKey = rec.region === 'オンライン' ? 'オンライン' : `${normalizeVenue(rec.venue, rec.date)} (${rec.region})`;
     vcs[venueKey] = (vcs[venueKey] || 0) + 1;
     if (rec.region) rcs[rec.region] = (rcs[rec.region] || 0) + 1;
   });
@@ -2544,22 +3185,35 @@ function renderVenueRanking() {
   const rankColors = ['text-aiko-pink', 'text-aiko-yellow', 'text-aiko-blue'];
 
   const filteredVenues = Object.entries(vcs)
-    .filter(([name]) => name.toLowerCase().includes(searchTerm))
+    .filter(([name]) => venueSearchText(name.split(' (')[0]).toLowerCase().includes(searchTerm) || name.toLowerCase().includes(searchTerm))
     .sort((a, b) => b[1] - a[1]);
 
-  venueContainer.innerHTML = filteredVenues.map(([name, count], i) => `
-    <div class="card-base p-3 mb-2 clickable-item flex items-center border border-gray-100 bg-white" onclick="selectVenue('${name.replace(/'/g, "\\'")}')">
+  venueContainer.innerHTML = filteredVenues.map(([name, count], i) => {
+    const venueOnly = name.split(' (')[0];
+    const regionPart = name.slice(venueOnly.length);
+    const vinfo = VENUE_ERAS[venueOnly];
+    let displayName = name;
+    if (vinfo) {
+      const formerNames = [...new Set([vinfo.base, ...vinfo.eras.map(e => e[1])])].filter(n => n !== vinfo.current);
+      const subParts = [];
+      if (formerNames.length) subParts.push(`旧・${formerNames.join('、')}`);
+      if (vinfo.formal) subParts.push(`正式名称・${vinfo.formal}`);
+      displayName = `${vinfo.current}${regionPart}` + (subParts.length ? `<span class="venue-former-name">${subParts.join('　')}</span>` : '');
+    }
+    return `
+    <div class="card-base p-3 mb-2 clickable-item flex items-center border border-gray-100 bg-white${selectedVenueInfo && selectedVenueInfo.type === 'venue' && selectedVenueInfo.name === name ? ' ranking-selected' : ''}" onclick="selectVenue('${name.replace(/'/g, "\\'")}')">
       <span class="rank-number ${i < 3 && searchTerm === '' ? rankColors[i] : 'text-gray-300'}">${filteredVenues.findIndex(v => v[0] === name) + 1}</span>
-      <span class="venue-name text-gray-700">${name}</span>
+      <span class="venue-name text-gray-700">${displayName}</span>
       <span class="song-count">${count} <span>回</span></span>
-    </div>`).join('');
+    </div>`;
+  }).join('');
 
   const filteredRegions = Object.entries(rcs)
     .filter(([name]) => name.toLowerCase().includes(searchTerm))
     .sort((a, b) => b[1] - a[1]);
 
   let regionHtml = filteredRegions.map(([name, count], i) => `
-    <div class="card-base p-3 mb-2 clickable-item flex items-center border border-gray-100 bg-white" onclick="selectRegion('${name.replace(/'/g, "\\'")}')">
+    <div class="card-base p-3 mb-2 clickable-item flex items-center border border-gray-100 bg-white${selectedVenueInfo && selectedVenueInfo.type === 'region' && selectedVenueInfo.name === name ? ' ranking-selected' : ''}" onclick="selectRegion('${name.replace(/'/g, "\\'")}')">
       <span class="rank-number ${i < 3 && searchTerm === '' ? rankColors[i] : 'text-gray-300'}">${filteredRegions.findIndex(r => r[0] === name) + 1}</span>
       <span class="venue-name text-gray-700">${name}</span>
       <span class="song-count">${count} <span>回</span></span>
@@ -2587,32 +3241,143 @@ function renderVenueRanking() {
 // Event Listeners & Interaction
 // -----------------------------------------------------------
 
-function setupEventListeners() {
-  ['search-input', 'tour-select', 'year-select', 'region-select', 'song-filter-input'].forEach(id => {
-    document.getElementById(id).addEventListener(id.includes('select') ? 'change' : 'input', applyFilters);
-  });
+// ★修正(2026-12-15): 公演タブの曲名絞り込みと楽曲タブの検索を同期する
+function cleanSongFilterValue(v) {
+  return (v || '').replace(' ※楽曲タブから選択', '').replace('※楽曲タブから選択', '').replace('（楽曲タブから選択）', '').replace('(メドレー除外)', '').trim();
+}
+function updateSongSearchClearBtn() {
+  const btn = document.getElementById('song-search-clear');
+  const input = document.getElementById('song-search-input');
+  if (btn && input) btn.style.display = (input.value || document.activeElement === input) ? 'flex' : 'none';
+}
+// ★修正(2027-01-01): 公演タブの曲名絞り込みと楽曲タブの検索は連動させない
+let selectedSongName = null;
+let selectedUserSongName = null;
+function updateRecordClearBtn() {
+  const btn = document.getElementById('record-song-clear-btn');
+  const input = document.getElementById('record-song-search');
+  if (btn && input) btn.style.display = (input.value || document.activeElement === input) ? 'flex' : 'none';
+}
+function clearSongFilterOnly() {
+  document.getElementById('song-filter-input').value = '';
+  updateSongFilterClearBtn();
+}
+function clearSongSearchOnly() {
+  selectedSongName = null;
+  document.getElementById('song-search-input').value = '';
+  updateSongSearchClearBtn();
+  renderSongRanking();
+  renderLiveCountChart();
+  renderTotalLiveCategorySummary();
+  document.getElementById('show-setlist-btn').style.display = 'none';
+}
 
-  document.getElementById('clear-all-btn').addEventListener('click', () => {
-    ['search-input', 'tour-select', 'year-select', 'region-select'].forEach(id => document.getElementById(id).value = '');
-    const songInput = document.getElementById('song-filter-input');
-    songInput.value = '';
-    songInput.placeholder = '曲名で絞り込み（楽曲タブで選択）';
-    document.getElementById('attended-filter-toggle').checked = false;
+// ★修正(2026-12-31): 検索バーが閉じていても、値が入ったら開いて見せる
+// ★修正(2027-01-01): 場所タブは窓をタップしなくても、値が入っていれば✖を表示する
+function updateVenueClearBtn() {
+  const input = document.getElementById('venue-search-input');
+  const btn = document.getElementById('venue-clear-btn');
+  if (input && btn) btn.style.display = (input.value || document.activeElement === input) ? 'flex' : 'none';
+}
+function openTabSearchBar(barId, btnId) {
+  const bar = document.getElementById(barId);
+  if (bar) bar.style.display = 'block';
+  document.getElementById(btnId)?.classList.add('active');
+}
+function updateSongFilterClearBtn() {
+  const btn = document.getElementById('song-filter-clear');
+  const input = document.getElementById('song-filter-input');
+  if (btn && input) btn.style.display = (input.value || document.activeElement === input) ? 'flex' : 'none';
+  if (input) input.classList.toggle('filter-selected', !!input.value);
+}
+
+function clearAllFiltersFromEmpty() {
+  document.getElementById('clear-all-btn').click();
+}
+
+function setupEventListeners() {
+  document.getElementById('song-filter-input').addEventListener('input', () => {
     applyFilters();
   });
 
+  buildTourCatPanel();
+  // ★修正(2026-12-15): 年・都道府県パネルの開閉（2026-12-31: ライブ種別も同じ形に）
+  [['tour-cat-btn', 'tour-cat-panel'], ['year-btn', 'year-panel'], ['region-btn', 'region-panel']].forEach(([btnId, panelId]) => {
+    const btn = document.getElementById(btnId);
+    const panel = document.getElementById(panelId);
+    if (!btn || !panel) return;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const opening = panel.style.display === 'none';
+      document.querySelectorAll('.region-panel').forEach(p => p.style.display = 'none');
+      panel.style.display = opening ? 'block' : 'none';
+    });
+  });
+  document.addEventListener('click', (e) => {
+    document.querySelectorAll('.region-panel').forEach(panel => {
+      if (!panel.contains(e.target)) panel.style.display = 'none';
+    });
+  });
+
+  document.getElementById('clear-all-btn').addEventListener('click', () => {
+    resetFilterStates();
+    const songInput = document.getElementById('song-filter-input');
+    songInput.value = '';
+    songInput.placeholder = '曲名で絞り込み';
+    updateSongFilterClearBtn();
+    document.getElementById('attended-filter-toggle').checked = false;
+    applyFilters();
+    document.getElementById('app').scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
   document.getElementById('attended-filter-toggle').addEventListener('change', applyFilters);
+  // ★修正(2026-12-31): 楽曲・場所・履歴タブの検索バーは虫眼鏡で開閉する
+  [['song-search-toggle', 'song-search-bar', 'song-search-input'],
+   ['venue-search-toggle', 'venue-search-bar', 'venue-search-input'],
+   ['record-search-toggle', 'record-search-bar', 'record-song-search']].forEach(([btnId, barId, inputId]) => {
+    const btn = document.getElementById(btnId);
+    const bar = document.getElementById(barId);
+    if (!btn || !bar) return;
+    btn.addEventListener('click', () => {
+      const opening = bar.style.display === 'none';
+      bar.style.display = opening ? 'block' : 'none';
+      btn.classList.toggle('active', opening);
+    });
+  });
+  // ★修正(2027-01-01): 入力欄にカーソルを当てたらいつでも✖を出す
+  [['song-filter-input', 'song-filter-clear'], ['song-search-input', 'song-search-clear'],
+   ['venue-search-input', 'venue-clear-btn'], ['record-song-search', 'record-song-clear-btn']].forEach(([inputId, btnId]) => {
+    const input = document.getElementById(inputId);
+    const btn = document.getElementById(btnId);
+    if (!input || !btn) return;
+    input.addEventListener('focus', () => { btn.style.display = 'flex'; });
+    input.addEventListener('blur', () => { setTimeout(() => { if (!input.value) btn.style.display = 'none'; }, 200); });
+  });
+  const venueInput = document.getElementById('venue-search-input');
+  const venueClear = document.getElementById('venue-clear-btn');
+  if (venueInput && venueClear) venueInput.addEventListener('input', () => { venueClear.style.display = (venueInput.value || document.activeElement === venueInput) ? 'flex' : 'none'; });
+  const recordInput = document.getElementById('record-song-search');
+  const recordClear = document.getElementById('record-song-clear-btn');
+  if (recordInput && recordClear) recordInput.addEventListener('input', () => { recordClear.style.display = (recordInput.value || document.activeElement === recordInput) ? 'flex' : 'none'; });
+  // ★C2: 曲名フィルタの×クリアボタン
+  const songFilterClearBtn = document.getElementById('song-filter-clear');
+  if (songFilterClearBtn) {
+    songFilterClearBtn.addEventListener('click', () => {
+      clearSongFilterOnly();
+      applyFilters();
+    });
+  }
+  document.getElementById('song-filter-input').addEventListener('input', updateSongFilterClearBtn);
+  updateSongFilterClearBtn();
+
 
   document.getElementById('song-search-input').addEventListener('input', () => {
     renderSongRanking();
     document.getElementById('show-setlist-btn').style.display = 'none';
+    updateSongSearchClearBtn();
   });
-  document.getElementById('song-clear-btn').addEventListener('click', () => {
-    document.getElementById('song-search-input').value = '';
-    renderSongRanking();
-    renderLiveCountChart();
-    renderTotalLiveCategorySummary(); // 文言とチャートをリセット
-    document.getElementById('show-setlist-btn').style.display = 'none';
+  document.getElementById('song-search-clear').addEventListener('click', () => {
+    clearSongSearchOnly();
   });
 
   document.getElementById('medley-toggle').addEventListener('change', () => {
@@ -2627,12 +3392,8 @@ function setupEventListeners() {
     const songName = document.getElementById('song-search-input').value;
     if (songName) {
       const songInput = document.getElementById('song-filter-input');
-      const isMedleyIncluded = document.getElementById('medley-toggle').checked;
-      if (isMedleyIncluded) {
-          songInput.value = `${songName}　※楽曲タブから選択`;
-      } else {
-          songInput.value = `${songName}(メドレー除外)　※楽曲タブから選択`;
-      }
+      songInput.value = songName;
+      updateSongFilterClearBtn();
       switchToTab('search');
       applyFilters();
     }
@@ -2641,11 +3402,13 @@ function setupEventListeners() {
   document.getElementById('venue-search-input').addEventListener('input', renderVenueRanking);
   document.getElementById('venue-clear-btn').addEventListener('click', () => {
     document.getElementById('venue-search-input').value = '';
+    document.getElementById('venue-clear-btn').style.display = document.activeElement === document.getElementById('venue-search-input') ? 'flex' : 'none';
     selectedVenueInfo = null;
 document.getElementById('venue-show-setlist-btn').style.display = 'none';
 renderVenueRanking();
 renderVenueLiveCountChart();
 renderVenueCategorySummary();
+renderVenueFacts();
 });
 
   document.getElementById('venue-show-setlist-btn').addEventListener('click', () => {
@@ -2672,6 +3435,8 @@ renderVenueCategorySummary();
     tab.addEventListener('click', e => { e.preventDefault(); switchToTab(tab.dataset.tab); });
   });
 
+  setupSheetSwipe();
+
   [document.getElementById('modal-overlay'), document.getElementById('memo-modal'), document.getElementById('song-detail-modal')].forEach(modal => {
     if(modal) modal.addEventListener('click', e => { 
         if (e.target === e.currentTarget) {
@@ -2679,7 +3444,7 @@ renderVenueCategorySummary();
             // ★追加: モーダルが閉じたら戻るボタンを再表示
             if (document.body.classList.contains('detail-view')) {
                 const backBtn = document.getElementById('back-button-fixed');
-                if (backBtn) backBtn.style.display = 'flex';
+                if (backBtn) backBtn.style.display = 'none';
             }
         }
     });
@@ -2716,19 +3481,7 @@ renderVenueCategorySummary();
       });
   }
 
-  ['tour-select', 'year-select', 'region-select'].forEach(id => {
-      const el = document.getElementById(id);
-      if(el) {
-          el.addEventListener('change', (e) => {
-              if(e.target.value) {
-                  safeTrackEvent('select_content', {
-                      content_type: 'filter_' + id.replace('-select', ''),
-                      item_id: e.target.value
-                  });
-              }
-          });
-      }
-  });
+
 
   // ★追加: 画面左側から右へスワイプで公演詳細から戻る機能
   let touchstartX = 0;
@@ -2773,7 +3526,10 @@ renderVenueCategorySummary();
     const labelEl = document.getElementById('user-stats-label');
     if (labelEl) labelEl.textContent = songName ? 'この曲を聴いた回数' : 'あなたの参戦回数';
 
+    selectedUserSongName = songName || null;
     document.getElementById('record-song-search').value = songName;
+    openTabSearchBar('record-search-bar', 'record-search-toggle');
+    updateRecordClearBtn();
     renderUserSongRanking();
     
     const allYearlyCounts = {};
@@ -2843,7 +3599,9 @@ renderVenueCategorySummary();
   }
 
   document.getElementById('record-song-clear-btn').addEventListener('click', () => {
+      selectedUserSongName = null;
       document.getElementById('record-song-search').value = '';
+      updateRecordClearBtn();
       renderUserSongRanking();
       renderRecordsTab(); 
       document.getElementById('user-show-setlist-btn').style.display = 'none';
@@ -2867,19 +3625,18 @@ renderVenueCategorySummary();
       
       document.getElementById('medley-toggle').checked = isMedleyIncluded;
 
-      if (isMedleyIncluded) {
-            songInput.value = `${songName}　※楽曲タブから選択`;
-      } else {
-            songInput.value = `${songName}(メドレー除外)　※楽曲タブから選択`;
-      }
+      songInput.value = songName;
       
       document.getElementById('attended-filter-toggle').checked = true;
-      
+
+      updateSongFilterClearBtn();
       switchToTab('search');
       applyFilters();
   });
 
   window.selectUserSong = selectUserSong;
+  // ★修正(2027-01-01): 傾向タブを初めて開いた時点で表示されるよう、起動時に読み込む
+  fetchAndRenderVoteRanking();
 }
 
 function handleError(error) {
@@ -2969,34 +3726,28 @@ function renderHistoryTab() {
 }
 
 window.findAndShowLive = function(dateStr, tourName) {
-    document.getElementById('search-input').value = tourName;
-    document.getElementById('tour-select').value = '';
-    document.getElementById('year-select').value = '';
-    document.getElementById('region-select').value = '';
+    resetFilterStates();
+    textFilterValue = tourName;
     document.getElementById('song-filter-input').value = '';
+    updateSongFilterClearBtn();
     switchToTab('search');
     applyFilters();
 }
 
 // ★追加: ツアー名と曲名で絞り込んだ状態で公演タブへ遷移する関数
 window.searchByTourAndSong = function(tourName, songName) {
-    document.getElementById('tour-select').value = '';
-    document.getElementById('year-select').value = '';
-    document.getElementById('region-select').value = '';
+    resetFilterStates();
     document.getElementById('attended-filter-toggle').checked = false;
-    
-    document.getElementById('search-input').value = tourName;
+
+    textFilterValue = tourName;
     
     const isMedleyIncluded = document.getElementById('medley-toggle').checked;
     const songInput = document.getElementById('song-filter-input');
     
     // ★修正: コピペ時の変換を防ぐため、全角スペースをプログラム用の記号（\u3000）で指定して確実に入れる！
-    if (isMedleyIncluded) {
-        songInput.value = songName + '\u3000※楽曲タブから選択';
-    } else {
-        songInput.value = songName + '(メドレー除外)\u3000※楽曲タブから選択';
-    }
+    songInput.value = songName;
     
+    updateSongFilterClearBtn();
     switchToTab('search');
     applyFilters();
 }
@@ -3006,6 +3757,7 @@ window.searchByTourAndSong = function(tourName, songName) {
 // -----------------------------------------------------------
 
 function checkTodayEvents(isFullCheck = false) {
+    if (enteredViaLiveLink) return;
     const now = new Date(new Date().toLocaleString("en-US", {timeZone: "Asia/Tokyo"}));
     const todayMonth = now.getMonth() + 1;
     const todayDate = now.getDate();
@@ -3063,6 +3815,8 @@ function checkTodayEvents(isFullCheck = false) {
 
 function processNextAnniversary() {
     if (anniversaryQueue.length === 0) return;
+    // ★修正(2026-12-15): ローディング画面の表示中は記念日モーダルを出さず、終わってから出す
+    if (!isLoadingFinished) { setTimeout(processNextAnniversary, 400); return; }
     
     if (document.getElementById('modal-overlay').style.display === 'flex') return;
     
@@ -3104,7 +3858,7 @@ function showAnniversaryModal(events) {
                     <div class="live-card-label ${labelType}">${labelText}</div>
                     <p class="text-gray-500 font-medium text-xs">${rec.date} (${rec.dayOfWeek})</p>
                     <p class="font-bold mt-1 text-gray-800 text-lg leading-tight">${rec.tourName}</p>
-                    <p class="text-gray-600 text-sm mt-1">${rec.venue} (${rec.region})</p>
+                    <p class="text-gray-600 text-sm mt-1">${venueDisplayHtml(rec)}</p>
                     <p class="mt-2 font-semibold text-aiko-pink text-sm">セットリスト: ${rec.songCount}曲</p>
                 </div>
                 <p class="text-center text-gray-400 text-xs mt-2">👆 タップで詳細へ</p>
@@ -3154,13 +3908,13 @@ function showAnniversaryModal(events) {
             
             let imagesHtml = '';
             if (validImages.length === 0) {
-                imagesHtml = `<img src="https://placehold.jp/150x150.png?text=No%20Image" class="w-[45%] rounded-lg shadow-sm border border-gray-100 object-cover aspect-square">`;
+                imagesHtml = `<img src="https://placehold.jp/150x150.png?text=No%20Image" class="w-[45%] rounded-lg shadow-sm border border-gray-100 object-cover aspect-square" referrerpolicy="no-referrer">`;
             } else if (validImages.length === 1) {
-                imagesHtml = `<img src="${validImages[0]}" class="w-[45%] rounded-lg shadow-sm border border-gray-100 object-cover aspect-square" onerror="this.src='https://placehold.jp/150x150.png?text=No%20Image'">`;
+                imagesHtml = `<img src="${validImages[0]}" class="w-[45%] rounded-lg shadow-sm border border-gray-100 object-cover aspect-square" referrerpolicy="no-referrer" onerror="this.src='https://placehold.jp/150x150.png?text=No%20Image'">`;
             } else {
                 imagesHtml = `
-                        <img src="${validImages[0]}" class="w-[45%] rounded-lg shadow-sm border border-gray-100 object-cover aspect-square" onerror="this.src='https://placehold.jp/150x150.png?text=No%20Image'">
-                        <img src="${validImages[1]}" class="w-[45%] rounded-lg shadow-sm border border-gray-100 object-cover aspect-square" onerror="this.style.display='none'">`;
+                        <img src="${validImages[0]}" class="w-[45%] rounded-lg shadow-sm border border-gray-100 object-cover aspect-square" referrerpolicy="no-referrer" onerror="this.src='https://placehold.jp/150x150.png?text=No%20Image'">
+                        <img src="${validImages[1]}" class="w-[45%] rounded-lg shadow-sm border border-gray-100 object-cover aspect-square" referrerpolicy="no-referrer" onerror="this.style.display='none'">`;
             }
 
             html += `
@@ -3174,10 +3928,10 @@ function showAnniversaryModal(events) {
                     <div class="flex justify-center gap-3 mb-6">
                         ${imagesHtml}
                     </div>
-                    <div class="bg-[#EFF8F7] rounded-xl p-3 mb-5 flex justify-between items-center">
-                        <span class="text-xs font-bold text-[#4A8078]">当時のaiko</span>
+                    <div class="rounded-xl p-3 mb-5 flex justify-between items-center" style="background-color:${THEME_COLORS.SUCCESS_LIGHT}">
+                        <span class="text-xs font-bold" style="color:${THEME_COLORS.SUCCESS}">当時のaiko</span>
                         <div class="text-right">
-                            <div class="text-sm font-bold text-[#4A8078]">
+                            <div class="text-sm font-bold" style="color:${THEME_COLORS.SUCCESS}">
                                 ${ageY}歳${ageM}カ月${ageD}日
                             </div>
                             <div class="text-[10px] text-gray-400 font-mono">
@@ -3201,7 +3955,7 @@ function showAnniversaryModal(events) {
     });
 
     contentDiv.innerHTML = html;
-    document.getElementById('modal-overlay').style.display = 'flex';
+    liftModal(document.getElementById('modal-overlay')); document.getElementById('modal-overlay').style.display = 'flex';
     if(typeof lucide !== 'undefined') lucide.createIcons();
 }
 
@@ -3231,7 +3985,7 @@ function startConfetti() {
   
   class ExplosionParticle {
     constructor() {
-      const menuRect = document.getElementById('tour-select')?.getBoundingClientRect();
+      const menuRect = document.getElementById('tour-cat-btn')?.getBoundingClientRect();
       const originX = menuRect ? (menuRect.left + menuRect.width / 2) : (width / 2);
       const originY = menuRect ? (menuRect.top + menuRect.height / 2) : (height / 2);
 
@@ -3547,12 +4301,12 @@ function showOmikujiResult(rec) {
         <div class="live-card-label ${labelType}">${labelText}</div>
         <p class="text-gray-500 font-medium text-xs">${rec.date} (${rec.dayOfWeek})</p>
         <p class="font-bold mt-1 text-gray-800 text-lg leading-tight">${rec.tourName}</p>
-        <p class="text-gray-600 text-sm mt-1">${rec.venue} (${rec.region})</p>
+        <p class="text-gray-600 text-sm mt-1">${venueDisplayHtml(rec)}</p>
         <p class="mt-2 font-semibold text-aiko-pink text-sm">セットリスト: ${rec.songCount}曲</p>
       </div>
       <p class="text-center text-gray-400 text-xs mt-2">👆 タップで詳細へ</p>
     `;
-    document.getElementById('modal-overlay').style.display = 'flex';
+    liftModal(document.getElementById('modal-overlay')); document.getElementById('modal-overlay').style.display = 'flex';
 }
 
 function checkOrientation() {
@@ -3601,6 +4355,20 @@ window.addEventListener('message', (event) => {
         if (modal && modal.style.display === 'none') {
             showLiveDetail(currentDisplayingRecord);
         }
+    }
+  }
+
+  if (event.data.type === 'openRoute') {
+    openRoute(event.data.route);
+  }
+
+  if (event.data.type === 'showAnniversary') {
+    const events = computeAnniversaries();
+    if (events.length > 0) {
+      showAnniversaryModal(events);
+    } else {
+      document.getElementById('modal-body').innerHTML = '<h2 class="font-bold text-center text-xl mb-4 text-aiko-pink">🎉 今日は何の日？</h2><p class="text-center text-sm text-gray-600">今日は記念日がなかったよ。<br>また明日、覗いてみてね。</p>';
+      liftModal(document.getElementById('modal-overlay')); document.getElementById('modal-overlay').style.display = 'flex';
     }
   }
 
@@ -3655,7 +4423,7 @@ function openMyLLDBInfo() {
         </div>
     `;
     document.getElementById('modal-body').innerHTML = html;
-    document.getElementById('modal-overlay').style.display = 'flex';
+    liftModal(document.getElementById('modal-overlay')); document.getElementById('modal-overlay').style.display = 'flex';
 }
 
 function toggleAttendance(isChecked) {
@@ -3698,7 +4466,7 @@ function openMemoModal() {
     
     document.getElementById('memo-textarea').value = data.memo || '';
     
-    document.getElementById('memo-modal').style.display = 'flex';
+    liftModal(document.getElementById('memo-modal')); document.getElementById('memo-modal').style.display = 'flex';
 
     // ★追加: 戻るボタンを非表示
     const backBtn = document.getElementById('back-button-fixed');
@@ -3711,7 +4479,7 @@ function closeMemoModal() {
     // ★追加: 戻るボタンを再表示
     if (document.body.classList.contains('detail-view')) {
         const backBtn = document.getElementById('back-button-fixed');
-        if (backBtn) backBtn.style.display = 'flex';
+        if (backBtn) backBtn.style.display = 'none';
     }
 }
 
@@ -3797,9 +4565,11 @@ function openSongDetailModal(songName) {
     }
     
     document.getElementById('song-detail-modal-title').textContent = `『${songName}』`;
+    const detailYearTitle = document.getElementById('song-detail-year-title');
+    if (detailYearTitle) detailYearTitle.textContent = `年別披露回数：${songName}`;
     document.getElementById('song-detail-modal-message').innerHTML = messageHtml;
     
-    document.getElementById('song-detail-modal').style.display = 'flex';
+    liftModal(document.getElementById('song-detail-modal')); document.getElementById('song-detail-modal').style.display = 'flex';
 
     // ★追加: 戻るボタンを非表示
     const backBtn = document.getElementById('back-button-fixed');
@@ -3818,7 +4588,7 @@ function closeSongDetailModal() {
     // ★追加: 戻るボタンを再表示
     if (document.body.classList.contains('detail-view')) {
         const backBtn = document.getElementById('back-button-fixed');
-        if (backBtn) backBtn.style.display = 'flex';
+        if (backBtn) backBtn.style.display = 'none';
     }
 }
 
@@ -3878,7 +4648,7 @@ function renderSongDetailCharts(songName, currentYear, prevYear) {
       return true;
     },
     // ★ 今のライブの年（currentYear）の数字だけオレンジ色にする
-    color: (ctx) => years[ctx.dataIndex] === currentYear ? '#f97316' : 'gray',
+    color: (ctx) => years[ctx.dataIndex] === currentYear ? THEME_COLORS.WARNING : 'gray',
     anchor: 'end', 
     align: 'end', 
     offset: -2,
@@ -4057,7 +4827,7 @@ function showModal(songName, type) {
     `;
 
     document.getElementById('modal-body').innerHTML = html;
-    document.getElementById('modal-overlay').style.display = 'flex';
+    liftModal(document.getElementById('modal-overlay')); document.getElementById('modal-overlay').style.display = 'flex';
 }
 
 // -----------------------------------------------------------

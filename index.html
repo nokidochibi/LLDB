@@ -3,6 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#E63946">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="LLDB">
     <title>Love Like DataBase</title>
     <meta name="theme-color" content="#E63946">
 
@@ -17,8 +22,10 @@
 
     <link rel="icon" type="image/png" href="./icon.png">
     <link rel="apple-touch-icon" href="./icon.png">
-    <link rel="manifest" href='data:application/manifest+json,{"name":"Love Like DataBase","short_name":"LLDB","start_url":".","display":"standalone","background_color":"%23F8F8F8","theme_color":"%23ef4444","icons":[{"src":"./icon.png","sizes":"192x192%20512x512","type":"image/png"}]}'>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="manifest" href='data:application/manifest+json,{"name":"Love Like DataBase","short_name":"LLDB","start_url":".","display":"standalone","background_color":"%23F8F8F8","theme_color":"%23E63946","icons":[{"src":"./icon.png","sizes":"192x192%20512x512","type":"image/png"}]}'>
+    <style>/* Tailwind CSS 静的生成（F4: CDN置換） */
+*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.container{width:100%}@media (min-width:640px){.container{max-width:640px}}@media (min-width:768px){.container{max-width:768px}}@media (min-width:1024px){.container{max-width:1024px}}@media (min-width:1280px){.container{max-width:1280px}}@media (min-width:1536px){.container{max-width:1536px}}.visible{visibility:visible}.fixed{position:fixed}.inset-0{inset:0}.top-0{top:0}.z-30{z-index:30}.z-\[100\]{z-index:100}.z-\[110\]{z-index:110}.mb-1{margin-bottom:.25rem}.mb-2{margin-bottom:.5rem}.mb-3{margin-bottom:.75rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.mb-6{margin-bottom:1.5rem}.mb-8{margin-bottom:2rem}.ml-1{margin-left:.25rem}.mt-0\.5{margin-top:.125rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.mt-6{margin-top:1.5rem}.block{display:block}.inline{display:inline}.flex{display:flex}.grid{display:grid}.hidden{display:none}.h-1\.5{height:.375rem}.h-10{height:2.5rem}.h-3\.5{height:.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-\[60px\]{height:60px}.h-full{height:100%}.max-h-\[300px\]{max-height:300px}.max-h-\[30vh\]{max-height:30vh}.max-h-\[75vh\]{max-height:75vh}.max-h-\[90vh\]{max-height:90vh}.w-10{width:2.5rem}.w-12{width:3rem}.w-3\.5{width:.875rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-6{width:1.5rem}.w-\[95\%\]{width:95%}.w-full{width:100%}.max-w-md{max-width:28rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.scale-95{--tw-scale-x:.95;--tw-scale-y:.95}.scale-95,.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(.4,0,.6,1) infinite}@keyframes spin{to{transform:rotate(1turn)}}.animate-spin{animation:spin 1s linear infinite}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;-moz-user-select:none;user-select:none}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.flex-col{flex-direction:column}.items-end{align-items:flex-end}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-2{gap:.5rem}.gap-3{gap:.75rem}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded{border-radius:.25rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.rounded-b-\[24px\]{border-bottom-right-radius:24px;border-bottom-left-radius:24px}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-none{border-style:none}.border-gray-100{--tw-border-opacity:1;border-color:rgb(243 244 246/var(--tw-border-opacity,1))}.border-gray-200{--tw-border-opacity:1;border-color:rgb(229 231 235/var(--tw-border-opacity,1))}.border-gray-300{--tw-border-opacity:1;border-color:rgb(209 213 219/var(--tw-border-opacity,1))}.border-green-100{--tw-border-opacity:1;border-color:rgb(220 252 231/var(--tw-border-opacity,1))}.border-green-200{--tw-border-opacity:1;border-color:rgb(187 247 208/var(--tw-border-opacity,1))}.border-white{--tw-border-opacity:1;border-color:rgb(255 255 255/var(--tw-border-opacity,1))}.border-t-transparent{border-top-color:transparent}.bg-\[\#\.\.\.\]{background-color:#...}.bg-black{--tw-bg-opacity:1;background-color:rgb(0 0 0/var(--tw-bg-opacity,1))}.bg-black\/50{background-color:rgba(0,0,0,.5)}.bg-black\/60{background-color:rgba(0,0,0,.6)}.bg-gray-100{--tw-bg-opacity:1;background-color:rgb(243 244 246/var(--tw-bg-opacity,1))}.bg-gray-300{--tw-bg-opacity:1;background-color:rgb(209 213 219/var(--tw-bg-opacity,1))}.bg-gray-400{--tw-bg-opacity:1;background-color:rgb(156 163 175/var(--tw-bg-opacity,1))}.bg-gray-50{--tw-bg-opacity:1;background-color:rgb(249 250 251/var(--tw-bg-opacity,1))}.bg-gray-50\/50{background-color:rgba(249,250,251,.5)}.bg-gray-600{--tw-bg-opacity:1;background-color:rgb(75 85 99/var(--tw-bg-opacity,1))}.bg-gray-800{--tw-bg-opacity:1;background-color:rgb(31 41 55/var(--tw-bg-opacity,1))}.bg-green-50{--tw-bg-opacity:1;background-color:rgb(240 253 244/var(--tw-bg-opacity,1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.fill-current{fill:currentColor}.p-2{padding:.5rem}.p-3{padding:.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-1\.5{padding-left:.375rem;padding-right:.375rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-4{padding-top:1rem;padding-bottom:1rem}.pb-2{padding-bottom:.5rem}.pr-2{padding-right:.5rem}.pt-4{padding-top:1rem}.text-center{text-align:center}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.text-\[10px\]{font-size:10px}.text-\[12px\]{font-size:12px}.text-\[22px\]{font-size:22px}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-normal{font-weight:400}.leading-relaxed{line-height:1.625}.leading-tight{line-height:1.25}.tracking-wide{letter-spacing:.025em}.text-gray-300{--tw-text-opacity:1;color:rgb(209 213 219/var(--tw-text-opacity,1))}.text-gray-400{--tw-text-opacity:1;color:rgb(156 163 175/var(--tw-text-opacity,1))}.text-gray-500{--tw-text-opacity:1;color:rgb(107 114 128/var(--tw-text-opacity,1))}.text-gray-600{--tw-text-opacity:1;color:rgb(75 85 99/var(--tw-text-opacity,1))}.text-gray-700{--tw-text-opacity:1;color:rgb(55 65 81/var(--tw-text-opacity,1))}.text-gray-800{--tw-text-opacity:1;color:rgb(31 41 55/var(--tw-text-opacity,1))}.text-green-600\/70{color:rgba(22,163,74,.7)}.text-green-700{--tw-text-opacity:1;color:rgb(21 128 61/var(--tw-text-opacity,1))}.text-orange-500{--tw-text-opacity:1;color:rgb(249 115 22/var(--tw-text-opacity,1))}.text-red-400{--tw-text-opacity:1;color:rgb(248 113 113/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.text-white\/80{color:hsla(0,0%,100%,.8)}.underline{text-decoration-line:underline}.opacity-0{opacity:0}.opacity-70{opacity:.7}.shadow{--tw-shadow:0 1px 3px 0 rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color),0 1px 2px -1px var(--tw-shadow-color)}.shadow,.shadow-2xl{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgba(0,0,0,.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color)}.shadow-lg,.shadow-md{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -2px rgba(0,0,0,.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color),0 2px 4px -2px var(--tw-shadow-color)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgba(0,0,0,.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.outline{outline-style:solid}.blur{--tw-blur:blur(8px);filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px)}.backdrop-blur-sm,.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-colors{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.duration-300{transition-duration:.3s}.last\:border-0:last-child{border-width:0}.hover\:bg-gray-200:hover{--tw-bg-opacity:1;background-color:rgb(229 231 235/var(--tw-bg-opacity,1))}.hover\:bg-gray-50:hover{--tw-bg-opacity:1;background-color:rgb(249 250 251/var(--tw-bg-opacity,1))}.hover\:bg-gray-800:hover{--tw-bg-opacity:1;background-color:rgb(31 41 55/var(--tw-bg-opacity,1))}.hover\:bg-white\/20:hover{background-color:hsla(0,0%,100%,.2)}.hover\:text-gray-600:hover{--tw-text-opacity:1;color:rgb(75 85 99/var(--tw-text-opacity,1))}.hover\:text-green-600:hover{--tw-text-opacity:1;color:rgb(22 163 74/var(--tw-text-opacity,1))}.hover\:text-green-800:hover{--tw-text-opacity:1;color:rgb(22 101 52/var(--tw-text-opacity,1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.hover\:underline:hover{text-decoration-line:underline}.active\:scale-90:active{--tw-scale-x:.9;--tw-scale-y:.9}.active\:scale-90:active,.active\:scale-95:active{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95}.active\:bg-gray-100:active{--tw-bg-opacity:1;background-color:rgb(243 244 246/var(--tw-bg-opacity,1))}
+</style>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
@@ -27,24 +34,121 @@
 
     <style>
         /* ==========================================================================
-           【0. GLOBAL】 ベーススタイル
-           ========================================================================== */
-        body {
-            font-family: 'Noto Sans JP', sans-serif;
-            background-color: #F8F9FA; /* Off-White for Hub */
-            color: #334155;
+ベーススタイル
+========================================================================== */
+/* カラーパレット（A1: 全ファイル共通トークン） */
+:root {
+--brand: #E63946; /* メインの赤（主ボタン・強調） */
+--brand-dark: #C1273B; /* hover */
+--brand-light: #FDECEC; /* 薄い背景 */
+--brand-ring: #F5B5BC; /* フォーカスリング */
+--pink: #FF69B4; /* aikoピンク */
+--app-live: #E63946; /* アプリ識別色: Live */
+--app-trends: #1D3557; /* アプリ識別色: Trends */
+--app-song: #F4A261; /* アプリ識別色: Song Helper */
+--app-history: #2A9D8F; /* アプリ識別色: History */
+--type-pop: #FF6B6B; /* 種別: Pop */
+--type-rock: #54A0FF; /* 種別: Rock */
+--type-aloha: #FFC048; /* 種別: Aloha */
+--type-event: #B2BEC3; /* 種別: Event */
+--success: #1F7A6F; /* 成功・同期中 */
+--warning: #D97706; /* 注意 */
+--error: #B4232A; /* エラー（ブランド赤より暗く、文言と併用） */
+--info: #0284C7; /* 情報・リンク */
+--bg: #F8F9FA;
+--surface: #FFFFFF;
+--text: #334155;
+--text-muted: #64748B;
+--text-faint: #94A3B8;
+--border: #E2E8F0;
+            --app-song-dark: #EA580C;
+            --app-song-light: #FFF7ED;
+            --success-dark: #4D7C0F;
+            --success-light: #E0F2F1;
+            --success-ring: #BEF264;
+            --warning-dark: #854D0E;
+            --warning-light: #FEFCE8;
+            --warning-ring: #FEF08A;
+            --error-light: #FEF2F2;
+            --info-light: #F0F9FF;
+            --info-ring: #BAE6FD;
+            --surface-muted: #F1F5F9;
+            --surface-faint: #F8FAFC;
+            --text-strong: #1E293B;
+            --text-sub: #475569;
+            --border-strong: #CBD5E1;
+}
+.bg-brand { background-color: var(--brand);}
+.bg-brand-light { background-color: var(--brand-light);}
+.border-brand-light { border-color: var(--brand-ring);}
+.bg-app-live { background-color: var(--app-live);}
+.bg-app-trends { background-color: var(--app-trends);}
+.bg-app-song { background-color: var(--app-song);}
+.bg-app-history { background-color: var(--app-history);}
+.bg-info { background-color: var(--info);}
+/* 投票ローディング用（静的Tailwind不足分） */
+.border-4{border-width:4px}.w-8{width:2rem}.h-8{height:2rem}.px-8{padding-left:2rem;padding-right:2rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.z-\[120\]{z-index:120}
+.btn-primary { background-color: var(--brand); color: #fff;}
+.btn-primary:hover { background-color: var(--brand-dark);}
+.link-brand { color: var(--brand);}
+.link-brand:hover { color: var(--brand-dark);}
+.focus-brand:focus { outline: none; box-shadow: 0 0 0 2px var(--brand-ring); border-color: var(--brand);}
+body {
+font-family: var(--font-sans);
+            line-height: var(--lh-base);
+            word-break: auto-phrase;
+            overflow-wrap: break-word;
+background-color: var(--bg); /* Off-White for Hub */
+color: var(--text);
             overflow: hidden;
             touch-action: pan-y pinch-zoom;
             -webkit-tap-highlight-color: transparent;
+            /* タイポグラフィ（A2: 全ファイル共通） */
+            --font-sans: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Segoe UI', sans-serif;
+            --fs-micro: 10px;
+            --fs-caption: 11px;
+            --fs-xs: 12px;
+            --fs-sm: 13px;
+            --fs-base: 15px;
+            --fs-md: 16px;
+            --fs-lg: 18px;
+            --fs-xl: 22px;
+            --fs-2xl: 28px;
+            --lh-tight: 1.3;
+            --lh-base: 1.6;
+
+            /* 余白・角丸・影（A3: 全ファイル共通） */
+            --space-1: 4px;
+            --space-2: 8px;
+            --space-3: 12px;
+            --space-4: 16px;
+            --space-5: 24px;
+            --space-6: 32px;
+            --radius-2xs: 2px;
+            --radius-xs: 4px;
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 24px;
+            --radius-full: 999px;
+            --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.08);
+            --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            --shadow-raised: 0 4px 12px rgba(0, 0, 0, 0.15);
+            --shadow-modal: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            --shadow-top: 0 -4px 6px -1px rgba(0, 0, 0, 0.02);
+
         }
+        .tnum { font-variant-numeric: tabular-nums; }
+        .phrase-break { word-break: auto-phrase; }
+
         /* アプリ画面コンテナ定義 */
         .app-screen {
             position: fixed; top: 60px; left: 0; width: 100%; height: calc(100% - 60px);
-            display: none; flex-direction: column;
+            display: flex; flex-direction: column; visibility: hidden; pointer-events: none;
             overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
-            background-color: #F8F9FA; animation: fadeIn 0.3s ease-out;
+            background-color: var(--bg);
         }
-        .app-screen.active { display: flex; }
+        .app-screen.active { visibility: visible; pointer-events: auto; animation: fadeIn 0.3s ease-out; }
         
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         
@@ -109,13 +213,46 @@
         #about-modal.open { display: flex; opacity: 1; }
         .modal-card { background: white; width: 90%; max-width: 400px; border-radius: 24px; padding: 28px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); transform: scale(0.95); transition: transform 0.3s; }
         #about-modal.open .modal-card { transform: scale(1); }
-    </style>
+
+        /* ★B4 共通検索 */
+        #global-search { position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 300; display: none; align-items: flex-start; justify-content: center; padding: 12px; }
+        .gs-panel { background: #fff; width: 100%; max-width: 560px; border-radius: 20px; overflow: hidden; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); margin-top: 48px; }
+        .gs-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid #e2e8f0; }
+        #gs-input { flex: 1; min-width: 0; font-size: 16px; outline: none; border: none; background: transparent; }
+        .gs-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 2px; }
+        .gs-chip { font-size: 12px; font-weight: 700; color: #475569; background: #F1F5F9; border: 1px solid #E2E8F0; border-radius: 99px; padding: 6px 12px; }
+        .gs-clear { width: 28px; height: 28px; border-radius: 99px; background: #E2E8F0; color: #64748B; display: flex; align-items: center; justify-content: center; flex: none; }
+        .gs-close-text { color: #E63946; font-size: 14px; font-weight: 700; padding: 6px 4px; flex: none; white-space: nowrap; }
+        .gs-close { padding: 6px; color: #64748b; }
+        .gs-results { max-height: 60vh; overflow-y: auto; padding: 8px; }
+        .gs-hint { color: #94a3b8; font-size: 13px; padding: 12px; text-align: center; }
+        .gs-group { font-size: 11px; font-weight: 800; color: #94a3b8; padding: 10px 8px 4px; }
+        .gs-item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 8px; border-radius: 12px; font-size: 14px; color: #334155; }
+        .gs-item:active { background: #FDECEC; }
+        .gs-item small { color: #94a3b8; display: block; font-size: 12px; }
+        .gs-badge { flex: none; font-size: 11px; font-weight: 800; color: #E63946; background: #FDECEC; border-radius: 999px; padding: 3px 8px; }
+
+        /* ★B5 オンボーディング */
+        #onboarding { position: fixed; inset: 0; background: rgba(15,23,42,0.5); z-index: 310; display: none; align-items: center; justify-content: center; padding: 16px; }
+        .ob-panel { background: #fff; width: 100%; max-width: 420px; border-radius: 24px; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); }
+        .ob-title { font-size: 19px; font-weight: 800; color: #334155; text-align: center; margin-bottom: 16px; }
+        .ob-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; color: #475569; line-height: 1.5; }
+        .ob-icon { font-size: 22px; flex: none; }
+        .ob-start { width: 100%; margin-top: 18px; padding: 13px; border-radius: 999px; background: #E63946; color: #fff; font-weight: 800; font-size: 15px; }
+    
+    /* ===== ダークモード ===== */
+    /* スケルトン */
+    .skeleton-card { border-radius: var(--radius-md); background: var(--surface); padding: 16px; margin-bottom: 12px; }
+    .skeleton-line { height: 14px; border-radius: 6px; margin-bottom: 10px; background: linear-gradient(90deg, var(--surface-muted) 25%, var(--border) 50%, var(--surface-muted) 75%); background-size: 200% 100%; animation: skeleton-shimmer 1.4s infinite; }
+    @keyframes skeleton-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+</style>
 
     <div id="noren-overlay" onclick="toggleNoren()"></div>
     <div id="noren-menu">
         <div class="flex flex-col">
             <div class="noren-item" onclick="switchApp('live')">
-                <div class="noren-icon bg-[#E63946]"><i data-lucide="mic-2" class="w-6 h-6"></i></div>
+                <div class="noren-icon bg-app-live"><i data-lucide="mic-2" class="w-6 h-6"></i></div>
                 <div class="flex-1">
                     <div class="font-bold text-gray-800 text-lg">LLDB Live</div>
                     <div class="text-xs text-gray-400 mt-0.5">セトリ / 演奏回数 / 傾向</div>
@@ -124,7 +261,7 @@
             </div>
 
             <div class="noren-item" onclick="switchApp('trends')">
-                <div class="noren-icon bg-[#1D3557]"><i data-lucide="trending-up" class="w-6 h-6"></i></div>
+                <div class="noren-icon bg-app-trends"><i data-lucide="trending-up" class="w-6 h-6"></i></div>
                 <div class="flex-1">
                     <div class="font-bold text-gray-800 text-lg">LLDB Trends</div>
                     <div class="text-xs text-gray-400 mt-0.5">Youtube再生数 / SNSフォロワー記録</div>
@@ -133,7 +270,7 @@
             </div>
 
             <div class="noren-item" onclick="switchApp('songHelper')">
-                <div class="noren-icon bg-[#F4A261]"><i data-lucide="music" class="w-6 h-6"></i></div>
+                <div class="noren-icon bg-app-song"><i data-lucide="music" class="w-6 h-6"></i></div>
                 <div class="flex-1">
                     <div class="font-bold text-gray-800 text-lg">LLDB Song Helper</div>
                     <div class="text-xs text-gray-400 mt-0.5">フレーズ/楽曲検索</div>
@@ -142,7 +279,7 @@
             </div>
 
             <div class="noren-item" onclick="switchApp('history')">
-                <div class="noren-icon bg-[#2A9D8F]"><i data-lucide="heart-handshake" class="w-6 h-6"></i></div>
+                <div class="noren-icon bg-app-history"><i data-lucide="heart-handshake" class="w-6 h-6"></i></div>
                 <div class="flex-1">
                     <div class="font-bold text-gray-800 text-lg">LLDB History</div>
                     <div class="text-xs text-gray-400 mt-0.5">わたしとaikoの人生年表</div>
@@ -151,7 +288,7 @@
             </div>
 
             <div class="noren-item" onclick="openMyLLDBModal()">
-                <div class="noren-icon bg-indigo-600"><i data-lucide="database" class="w-6 h-6"></i></div>
+                <div class="noren-icon bg-brand"><i data-lucide="database" class="w-6 h-6"></i></div>
                 <div class="flex-1">
                     <div class="font-bold text-gray-800 text-lg">My LLDB</div>
                     <div class="text-xs text-gray-400 mt-0.5">参戦記録 / データバックアップ</div>
@@ -159,8 +296,19 @@
                 <i data-lucide="settings-2" class="text-gray-300 w-5 h-5"></i>
             </div>
  
+        <div class="noren-item bg-gray-50/50" onclick="openAnniversaryFromMenu()">
+            <div class="noren-icon bg-brand"><i data-lucide="party-popper" class="w-6 h-6"></i></div>
+            <div class="flex-1">
+                <div class="font-bold text-gray-600 text-lg">今日は何の日</div>
+                <div class="text-xs text-gray-400 mt-0.5">過去の今日のライブ・CD発売</div>
+            </div>
+            <i data-lucide="chevron-right" class="text-gray-300 w-5 h-5"></i>
+        </div>
+
+
+
         <div class="noren-item bg-gray-50/50" onclick="openSetlistForm()">
-            <div class="noren-icon bg-blue-500"><i data-lucide="send" class="w-6 h-6"></i></div>
+            <div class="noren-icon bg-info"><i data-lucide="send" class="w-6 h-6"></i></div>
             <div class="flex-1">
                 <div class="font-bold text-gray-600 text-lg">セトリ投稿</div>
                 <div class="text-xs text-gray-400 mt-0.5">セトリの情報提供の協力（遠慮せず！）</div>
@@ -187,18 +335,19 @@
           </div>
     </div>
 
-    <div class="py-4 flex justify-center cursor-pointer hover:bg-gray-50 active:bg-gray-100 transition rounded-b-[24px]" onclick="toggleNoren()">
-      <div class="w-12 h-1.5 bg-gray-300 rounded-full"></div>
+    <div id="noren-grab" class="flex justify-center cursor-pointer hover:bg-gray-50 active:bg-gray-100 transition rounded-b-[24px]" style="padding:10px 0 14px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none">
+      <div id="noren-grab-bar" style="width:120px;height:5px;background:#9CA3AF;border-radius:99px"></div>
     </div>
   </div>
 
-    <header id="main-app-header" class="bg-[#E63946] text-white transition-colors duration-300">
-        <h1 class="font-black text-[22px] tracking-wide flex-1 truncate pr-2" id="header-title"><span id="header-title-text">Love Like DataBase</span> <span id="display-version">vol. </span></h1>
+    <header id="main-app-header" class="bg-app-live text-white transition-colors duration-300">
+        <h1 class="font-black flex-1 min-w-0 whitespace-nowrap pr-1" id="header-title" style="font-size:22px;letter-spacing:.025em"><span id="header-title-text">Love Like DataBase</span> <span id="display-version" style="font-weight:900;opacity:.95">vol.8.0</span></h1>
         
-        <button id="header-menu-btn" onclick="toggleNoren()" class="p-2 rounded-full hover:bg-white/20 transition active:scale-90 flex items-center justify-center w-10 h-10">
+        <button id="header-menu-btn" aria-label="メニューを開く" onclick="toggleNoren()" class="p-2 rounded-full hover:bg-white/20 transition active:scale-90 flex items-center justify-center w-10 h-10">
             <span class="flower-icon select-none">🌸</span>
         </button>
     </header>
+
 
 
     <div id="about-modal" onclick="closeAboutModal()">
@@ -226,7 +375,7 @@
                     <h3 class="font-bold text-gray-600 text-xs">更新履歴</h3>
                 </div>
                 <div id="update-history-content" class="max-h-[300px] overflow-y-auto no-scrollbar">
-                    <div class="text-center py-4 text-gray-400 text-xs animate-pulse">読み込み中...</div>
+                    <div class="text-center py-4 text-gray-400 text-xs animate-pulse">読み込み中…</div>
                 </div>
             </div>
 
@@ -240,7 +389,7 @@
     <div id="mylldb-modal" class="fixed inset-0 bg-black/50 z-[100] hidden items-center justify-center backdrop-blur-sm opacity-0 transition-opacity duration-300" onclick="closeMyLLDBModal()">
           <div class="bg-white w-[95%] max-w-md rounded-xl shadow-2xl overflow-hidden transform scale-95 transition-transform duration-300" onclick="event.stopPropagation()">
         
-            <div class="bg-[#4F46E5] px-5 py-4 flex items-center justify-between">
+            <div class="bg-brand px-5 py-4 flex items-center justify-between">
               <div class="flex items-center gap-2 text-white">
                 <i data-lucide="database" class="w-5 h-5"></i>
                 <h2 class="font-bold text-lg">My LLDB 設定</h2>
@@ -264,16 +413,16 @@
         
               <div class="mb-6">
                 <p class="text-sm text-gray-600 mb-2 leading-relaxed">
-            ①クラウド保存：自動で同期されます。<span id="active-user-count" class="text-xs text-orange-500 font-bold ml-1"></span><br>
+            ①クラウド保存：自動で保存されます。<span id="active-user-count" class="text-xs text-orange-500 font-bold ml-1"></span><br>
             <span class="text-gray-400 text-[12px]">　※情報は暗号化され、クラウド上に保存されます。<br>　(暗号化の例→è¾mì»‘Èå…ç”·åF&amp;å€¼è¾©å®ç¨¿)</span>
           </p>
         
-                <div id="sync-setup-area" class="bg-indigo-50 rounded-lg p-4 border border-indigo-100 text-center">
-                    <button onclick="UserDataManager.generateSyncId()" class="w-full bg-[#4F46E5] text-white font-bold py-3 rounded-lg text-sm shadow hover:bg-indigo-600 transition flex items-center justify-center gap-2 mb-3">
+                <div id="sync-setup-area" class="bg-brand-light rounded-lg p-4 border border-brand-light text-center">
+                    <button onclick="UserDataManager.generateSyncId()" class="w-full btn-primary font-bold py-3 rounded-lg text-sm shadow transition flex items-center justify-center gap-2 mb-3">
                         <i data-lucide="key" class="w-4 h-4"></i>
                         LLDB IDを発行する
                     </button>
-                    <button onclick="document.getElementById('sync-input-area').classList.toggle('hidden')" class="text-xs text-[#4F46E5] underline hover:text-indigo-700">
+                    <button onclick="document.getElementById('sync-input-area').classList.toggle('hidden')" class="text-xs link-brand underline">
                         すでにIDを持っている方はこちら
                     </button>
         
@@ -288,7 +437,7 @@
                 <div id="sync-active-area" class="hidden bg-green-50 rounded-lg p-4 border border-green-100">
                     <div class="flex justify-between items-end mb-2">
                         <div onclick="UserDataManager.logout()" class="flex items-center gap-2 text-green-700 font-bold text-sm cursor-pointer hover:underline" title="ログアウト">
-                            <i data-lucide="check-circle" class="w-4 h-4"></i> 自動同期中 <span class="text-[10px] font-normal">(解除)</span>
+                            <i data-lucide="check-circle" class="w-4 h-4"></i> 自動保存中 <span class="text-[10px] font-normal">(解除)</span>
                         </div>
                         <div id="last-sync-time" class="text-[10px] text-gray-400"></div>
                     </div>
@@ -304,7 +453,7 @@
                     </div>
                     
                     <div class="mt-2 text-center">
-                         <button onclick="UserDataManager.loadFromCloud()" class="text-[10px] text-green-600/70 underline hover:text-green-800">データを再読み込み</button>
+                         <button onclick="UserDataManager.loadFromCloud()" class="text-[10px] text-green-600/70 underline hover:text-green-800">データを読み直す</button>
                     </div>
                 </div>
               </div>
@@ -344,10 +493,17 @@
           </div>
         </div>
 
+    <div id="vote-loading-overlay" class="fixed inset-0 bg-black/60 z-[120] hidden items-center justify-center backdrop-blur-sm">
+      <div class="bg-white rounded-xl shadow-2xl px-8 py-6 flex flex-col items-center gap-3">
+        <i class="animate-spin w-8 h-8 border-4 border-gray-200 border-t-transparent rounded-full" style="border-top-color: var(--brand, #E63946);"></i>
+        <p class="text-sm font-bold text-gray-700">投票データを準備中...</p>
+      </div>
+    </div>
+
     <div id="vote-modal" class="fixed inset-0 bg-black/60 z-[110] hidden items-center justify-center backdrop-blur-sm opacity-0 transition-opacity duration-300" onclick="closeVoteModal()">
       <div class="bg-white w-[95%] max-w-md rounded-xl shadow-2xl overflow-hidden transform scale-95 transition-transform duration-300 flex flex-col max-h-[90vh]" onclick="event.stopPropagation()">
         
-        <div class="bg-[#4F46E5] px-5 py-4 flex items-center justify-between shrink-0">
+        <div class="bg-brand px-5 py-4 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2 text-white">
             <i data-lucide="crown" class="w-5 h-5"></i>
             <h2 class="font-bold text-lg">みんなの投票</h2>
@@ -366,36 +522,36 @@
 
           <form id="vote-form" class="space-y-4">
             <div class="card-base bg-white p-4 shadow-sm border border-gray-100">
-              <label class="block text-sm font-bold text-gray-700 mb-2" id="label-q1">Q1. 読み込み中...</label>
-              <select id="vote-q1" class="w-full px-3 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400 transition">
+              <label class="block text-sm font-bold text-gray-700 mb-2" id="label-q1">Q1. 読み込み中…</label>
+              <select id="vote-q1" class="w-full px-3 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg focus-brand transition">
                 <option value="">選択してください</option>
               </select>
             </div>
             <div class="card-base bg-white p-4 shadow-sm border border-gray-100">
-              <label class="block text-sm font-bold text-gray-700 mb-2" id="label-q2">Q2. 読み込み中...</label>
-              <select id="vote-q2" class="w-full px-3 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400 transition">
+              <label class="block text-sm font-bold text-gray-700 mb-2" id="label-q2">Q2. 読み込み中…</label>
+              <select id="vote-q2" class="w-full px-3 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg focus-brand transition">
                 <option value="">選択してください</option>
               </select></div>
             <div class="card-base bg-white p-4 shadow-sm border border-gray-100">
-              <label class="block text-sm font-bold text-gray-700 mb-2" id="label-q3">Q3. 読み込み中...</label>
-              <select id="vote-q3" class="w-full px-3 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400 transition">
+              <label class="block text-sm font-bold text-gray-700 mb-2" id="label-q3">Q3. 読み込み中…</label>
+              <select id="vote-q3" class="w-full px-3 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg focus-brand transition">
                 <option value="">選択してください</option>
               </select></div>
             <div class="card-base bg-white p-4 shadow-sm border border-gray-100">
-              <label class="block text-sm font-bold text-gray-700 mb-2" id="label-q4">Q4. 読み込み中...</label>
-              <select id="vote-q4" class="w-full px-3 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400 transition">
+              <label class="block text-sm font-bold text-gray-700 mb-2" id="label-q4">Q4. 読み込み中…</label>
+              <select id="vote-q4" class="w-full px-3 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg focus-brand transition">
                 <option value="">選択してください</option>
               </select></div>
             <div class="card-base bg-white p-4 shadow-sm border border-gray-100">
-              <label class="block text-sm font-bold text-gray-700 mb-2" id="label-q5">Q5. 読み込み中...</label>
-              <select id="vote-q5" class="w-full px-3 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400 transition">
+              <label class="block text-sm font-bold text-gray-700 mb-2" id="label-q5">Q5. 読み込み中…</label>
+              <select id="vote-q5" class="w-full px-3 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg focus-brand transition">
                 <option value="">選択してください</option>
               </select></div>
           </form>
         </div>
 
         <div class="p-4 bg-white border-t border-gray-100 shrink-0 flex flex-col gap-2">
-          <button type="button" onclick="submitVote()" class="w-full bg-[#4F46E5] text-white font-bold py-3 rounded-xl text-sm shadow-md hover:bg-indigo-600 transition flex items-center justify-center gap-2">
+          <button type="button" onclick="submitVote()" class="w-full btn-primary font-bold py-3 rounded-xl text-sm shadow-md transition flex items-center justify-center gap-2">
             <i data-lucide="send" class="w-4 h-4"></i>
             投票して保存する
           </button>
@@ -409,19 +565,19 @@
 
 
     <div id="app-live" class="app-screen active">
-        <iframe src="./index_LLDBLive.html" class="w-full h-full border-none"></iframe>
+        <iframe src="./index_LLDBLive.html?v=20270101r9" class="w-full h-full border-none"></iframe>
     </div>
 
     <div id="app-trends" class="app-screen">
-        <iframe src="./index_LLDBTrends.html" class="w-full h-full border-none"></iframe>
+        <iframe src="./index_LLDBTrends.html?v=20270101r9" class="w-full h-full border-none"></iframe>
     </div>
 
     <div id="app-songHelper" class="app-screen">
-        <iframe src="./index_LLDBSongHelper.html" class="w-full h-full border-none"></iframe>
+        <iframe src="./index_LLDBSongHelper.html?v=20270101r9" class="w-full h-full border-none"></iframe>
     </div>
 
     <div id="app-history" class="app-screen">
-        <iframe src="./index_LLDBHistory.html" class="w-full h-full border-none"></iframe>
+        <iframe src="./index_LLDBHistory.html?v=20270101r9" class="w-full h-full border-none"></iframe>
     </div>
 
 
@@ -445,10 +601,10 @@
 
         // アプリ定義 (タイトル更新)
         const apps = {
-            'live': { title: 'Love Like DataBase', color: 'bg-[#E63946]' }, /* Red */
-            'trends': { title: 'LLDB Trends', color: 'bg-[#1D3557]' },       /* Navy */
-            'songHelper': { title: 'LLDB Song Helper', color: 'bg-[#F4A261]' }, /* Orange */
-            'history': { title: 'LLDB History', color: 'bg-[#2A9D8F]' }      /* Teal */
+            'live': { title: 'Love Like DataBase', color: 'bg-app-live' }, /* Red */
+            'trends': { title: 'LLDB Trends', color: 'bg-app-trends' },       /* Navy */
+            'songHelper': { title: 'LLDB Song Helper', color: 'bg-app-song' }, /* Orange */
+            'history': { title: 'LLDB History', color: 'bg-app-history' }      /* Teal */
         };
 
         // ==========================================================================
@@ -482,7 +638,7 @@
                         this.data = { ...this.data, ...parsed };
                     } catch (e) {
                         console.error('Data Load Error:', e);
-                        alert('データの読み込みに失敗しました。');
+                        alert('うまく読み込めなかったみたい。もう一度開いてみてね。');
                     }
                 }
                 this.updateUI();
@@ -563,7 +719,7 @@
                     }
                 } catch(e) {
                     console.error(e);
-                    alert('通信エラー: ID発行に失敗しました');
+                    alert('IDを作れなかったみたい。通信環境を確認してもう一度試してみてね。');
                 }
             },
 
@@ -642,7 +798,7 @@
                     if(!silent) alert('クラウドに保存しました！');
                     return true;
                 } catch(e) {
-                    if(!silent) alert('保存に失敗しました: ' + e);
+                    if(!silent) alert('保存できなかったみたい: ' + e);
                     return false;
                 }
             },
@@ -672,11 +828,11 @@
                         
                         return true;
                     } else {
-                        alert('データが見つかりませんでした。IDを確認してください。');
+                        alert('データが見つからなかったよ。IDを確認してみてね。');
                         return false;
                     }
                 } catch(e) {
-                    alert('読み込みに失敗しました: ' + e);
+                    alert('読み込めなかったみたい: ' + e);
                     return false;
                 }
             },
@@ -840,7 +996,7 @@
 
                 } catch(e) {
                     console.error(e);
-                    alert('CSV作成に失敗しました。通信環境を確認してください。');
+                    alert('CSVを作れなかったみたい。通信環境を確認してみてね。');
                 }
             },
 
@@ -858,12 +1014,12 @@
                     idDisplay.textContent = syncId;
                     lastSyncDisplay.textContent = this.data.settings.lastSync 
                         ? `最終保存: ${this.data.settings.lastSync}` 
-                        : '未同期';
+                        : '未保存';
                     
                     // ★追加: 投票編集ボタンを動的に追加
                     if (!document.getElementById('vote-edit-btn')) {
                         // 修正: onclickの中身を handleVoteBtnClick(this) に変更
-                        activeArea.insertAdjacentHTML('beforeend', `<button id="vote-edit-btn" onclick="handleVoteBtnClick(this)" class="w-full mt-3 bg-[#4F46E5] text-white font-bold py-3 rounded-lg text-sm shadow hover:bg-indigo-600 flex items-center justify-center gap-2 transition"><i data-lucide="crown" class="w-4 h-4"></i> みんなの投票に参加・編集</button>`);
+                        activeArea.insertAdjacentHTML('beforeend', `<button id="vote-edit-btn" onclick="handleVoteBtnClick(this)" class="w-full mt-3 btn-primary font-bold py-3 rounded-lg text-sm shadow flex items-center justify-center gap-2 transition"><i data-lucide="crown" class="w-4 h-4"></i> みんなの投票に参加・編集</button>`);
                         if(typeof lucide !== 'undefined') lucide.createIcons();
                     }
                 } else {
@@ -1008,7 +1164,7 @@ const modal = document.getElementById('mylldb-modal');
                     liveIframe.contentWindow.switchToTab('pattern');
                 }
             } else {
-                alert('エラーが発生しました。通信環境を確認してもう一度お試しください。');
+                alert('うまくいかなかったみたい。通信環境を確認してもう一度試してみてね。');
             }
         }
 
@@ -1039,10 +1195,18 @@ const modal = document.getElementById('mylldb-modal');
                 else if (event.data.type === 'openVoteModal') {
                     // もし同期IDが設定されていれば、裏側で最新の質問と選択肢を取ってきてからモーダルを開く
                     if (UserDataManager.data.settings.syncId) {
+                        const overlay = document.getElementById('vote-loading-overlay');
+                        overlay.classList.remove('hidden');
+                        overlay.classList.add('flex');
                         UserDataManager.loadFromCloud(true)
                             .then(() => UserDataManager.fetchVoteData())
                             .then(() => {
                                 openVoteModal();
+                            })
+                            .catch(() => {})
+                            .finally(() => {
+                                overlay.classList.add('hidden');
+                                overlay.classList.remove('flex');
                             });
                     } else {
                         // 未ログイン状態ならそのまま開く（開いた後に「設定が必要です」と促される）
@@ -1058,6 +1222,12 @@ const modal = document.getElementById('mylldb-modal');
 
         // アプリ切り替え
         function switchApp(appName) {
+            // ★B6: アプリ切替をURLに反映（Live内部のルートはrouteChangedで上書きされる）
+            if (appName !== 'live') {
+                history.replaceState(null, '', '#/' + appName.toLowerCase());
+            } else if (/^#\/(trends|songhelper|history)$/.test(location.hash)) {
+                history.replaceState(null, '', '#/tab/search');
+            }
             document.querySelectorAll('.app-screen').forEach(el => el.classList.remove('active'));
             const target = document.getElementById('app-' + appName);
             if(target) target.classList.add('active');
@@ -1075,6 +1245,7 @@ const modal = document.getElementById('mylldb-modal');
 
                 // バージョン番号は「Live」アプリの時だけ表示し、他では隠す
                 const versionEl = document.getElementById('display-version');
+                try { const cachedV = localStorage.getItem('lldb_display_version'); if (cachedV && versionEl) versionEl.textContent = 'vol.' + cachedV; } catch (e) {}
                 if (versionEl) versionEl.style.display = (appName === 'live') ? 'inline' : 'none';
             }
 
@@ -1121,6 +1292,43 @@ const modal = document.getElementById('mylldb-modal');
             }
         }
 
+        // のれんバーのドラッグ（詳細シートと同じ挙動：上に引くと閉じ、バー位置は固定）
+        (function() {
+            const grab = document.getElementById('noren-grab');
+            const bar = document.getElementById('noren-grab-bar');
+            const menu = document.getElementById('noren-menu');
+            if (!grab || !menu) return;
+            let startY = null, dy = 0, dragging = false, suppressClick = false;
+            grab.addEventListener('pointerdown', e => { startY = e.clientY; dy = 0; dragging = false; });
+            grab.addEventListener('pointermove', e => {
+                if (startY === null) return;
+                dy = Math.min(0, e.clientY - startY);
+                if (!dragging && dy < -4) { dragging = true; try { grab.setPointerCapture(e.pointerId); } catch (err) {} menu.style.transition = 'none'; bar.style.transition = 'none'; }
+                if (dragging) {
+                    menu.style.transform = `translateY(${dy}px)`;
+                    bar.style.transform = `translateY(${-dy}px)`;
+                }
+            });
+            const end = () => {
+                if (startY === null) return;
+                startY = null;
+                if (!dragging) { toggleNoren(); return; }
+                dragging = false;
+                menu.style.transition = ''; bar.style.transition = 'transform 0.2s';
+                if (dy < -60) {
+                    bar.style.transform = '';
+                    menu.style.transform = '';
+                    toggleNoren();
+                } else {
+                    menu.style.transform = '';
+                    bar.style.transform = '';
+                }
+                dy = 0;
+            };
+            grab.addEventListener('pointerup', end);
+            grab.addEventListener('pointercancel', end);
+        })();
+
         function openAboutModal() {
             toggleNoren();
             setTimeout(() => {
@@ -1152,8 +1360,9 @@ const modal = document.getElementById('mylldb-modal');
                 if (json.version_all) {
                     const versionElement = document.getElementById('display-version');
                     if (versionElement) {
-                        versionElement.textContent = 'vol.' + json.version_all;
+                        versionElement.textContent = 'vol.' + String(json.version_all).replace(/^v/i, '');
                     }
+                    try { localStorage.setItem('lldb_display_version', String(json.version_all).replace(/^v/i, '')); } catch (e) {}
                 }
 
                 if (json.status === 'success' && json.data && json.data.length > 0) {
@@ -1181,7 +1390,7 @@ const modal = document.getElementById('mylldb-modal');
                 }
             } catch (e) {
                 console.error("Update history load failed:", e);
-                if (container) container.innerHTML = '<p class="text-center text-red-400 text-xs py-4">読み込みに失敗しました</p>';
+                if (container) container.innerHTML = '<p class="text-center text-red-400 text-xs py-4">読み込めなかったみたい</p>';
             }
         }
 
@@ -1344,5 +1553,71 @@ const modal = document.getElementById('mylldb-modal');
             }
         });
     </script>
+    <script>
+        // ===== ★B6 URLルーティング =====
+        function postToLive(msg) {
+            const f = document.querySelector('#app-live iframe');
+            if (f && f.contentWindow) f.contentWindow.postMessage(msg, '*');
+        }
+        function postToSongHelper(msg) {
+            const f = document.querySelector('#app-songHelper iframe');
+            if (f && f.contentWindow) f.contentWindow.postMessage(msg, '*');
+        }
+        function openLiveRoute(route) {
+            switchApp('live');
+            postToLive({ type: 'openRoute', route });
+            setTimeout(() => postToLive({ type: 'openRoute', route }), 900);
+        }
+        function dispatchHashRoute() {
+            const h = location.hash || '';
+            if (h === '#/trends') switchApp('trends');
+            else if (h === '#/songhelper') switchApp('songHelper');
+            else if (h === '#/history') switchApp('history');
+            else if (/^#\/(live|song|venue|tab)\//.test(h)) openLiveRoute(h);
+        }
+        window.addEventListener('hashchange', () => dispatchHashRoute());
+        window.addEventListener('DOMContentLoaded', () => {
+            dispatchHashRoute();
+            const liveFrame = document.querySelector('#app-live iframe');
+            if (liveFrame) liveFrame.addEventListener('load', () => {
+                const h = location.hash || '';
+                if (/^#\/(live|song|venue|tab)\//.test(h)) postToLive({ type: 'openRoute', route: h });
+            });
+        });
+
+        window.addEventListener('message', (event) => {
+            const d = event.data || {};
+            if (d.type === 'routeChanged' && d.route) {
+                history.replaceState(null, '', d.route);
+            } else if (d.type === 'switchApp' && d.app) {
+                switchApp(d.app);
+            } else if (d.type === 'openAbout') {
+                openAboutModal();
+            } else if (d.type === 'openSongHelper' && d.song) {
+                switchApp('songHelper');
+                postToSongHelper({ type: 'openSong', song: d.song });
+                setTimeout(() => postToSongHelper({ type: 'openSong', song: d.song }), 900);
+            } else if (d.type === 'openLiveSong' && d.song) {
+                openLiveRoute('#/song/' + encodeURIComponent(d.song));
+            }
+        });
+
+        function openAnniversaryFromMenu() {
+            switchApp('live');
+            postToLive({ type: 'showAnniversary' });
+            setTimeout(() => postToLive({ type: 'showAnniversary' }), 600);
+        }
+
+
+    </script>
+<script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+        }
+    </script>
+
+<script>
+(function(){try{localStorage.removeItem('lldb_theme');}catch(e){}document.documentElement.dataset.theme='light';if(window.Chart){Chart.defaults.color='#64748B';Chart.defaults.borderColor='rgba(0,0,0,.1)';}})();
+</script>
 </body>
 </html>
